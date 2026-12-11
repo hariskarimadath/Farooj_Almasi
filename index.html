@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E8625">
+<title>Broast Al Masi — Restaurant Management</title>
+<link rel="icon" type="image/png" href="public/assets/favicon.png">
+<link rel="apple-touch-icon" href="public/assets/apple-touch-icon.png">
+<style>
+:root{--g:#0E8625;--g2:#16A034;--gd:#0A5F1A;--gdd:#064012;--gl:#E7F6EA;--y:#EAB704;--y2:#F6CF3A;--yl:#FEF6D3;--red:#BE0419;--redl:#FDE8EA;
+--ink:#0F172A;--mut:#64748B;--line:#E6ECEA;--bg:#F8FAFC;--sh:0 1px 2px rgba(15,23,42,.04),0 10px 28px -10px rgba(15,23,42,.14);--r:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;min-height:100vh;letter-spacing:-.005em;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+h1,h2,h3{letter-spacing:-.02em}
+/* header */
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line);padding:9px 14px;display:flex;align-items:center;gap:10px}
+.top .hl{width:42px;height:42px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--y);flex:none}
+.ht{flex:1;min-width:0;line-height:1.15}.ht b{display:block;font-size:16px;font-weight:800;color:var(--gd)}.ht small{color:var(--mut);font-size:12px}
+.uchip{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);padding:4px 11px 4px 4px;border-radius:99px;font-weight:600;font-size:13px;max-width:120px}
+.uchip span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:var(--g);flex:none}
+.av.admin{background:linear-gradient(135deg,var(--y2),var(--y));color:#3a2c00}.av.partner{background:var(--gd)}.av.staff{background:var(--g2)}.av.avl{width:56px;height:56px;font-size:22px}
+.iconbtn{border:1px solid var(--line);background:#fff;border-radius:12px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;color:var(--mut);flex:none}
+.iconbtn svg{width:20px;height:20px}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:720px;margin:0 auto;padding:16px 14px 120px}
+/* cards */
+.card{background:#fff;border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:var(--sh);border:1px solid rgba(226,232,240,.6)}
+.card h3{margin:0 0 12px;font-size:16px;font-weight:700}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.ch h3{margin:0}
+/* hero */
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px 18px;color:#fff;margin-bottom:14px;background:radial-gradient(120% 140% at 100% 0%,#22b04a 0%,transparent 55%),linear-gradient(145deg,#0A5F1A 0%,#0E8625 55%,#13962d 100%);box-shadow:0 18px 36px -14px rgba(14,134,37,.65)}
+.hero::before{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:26px solid rgba(234,183,4,.22)}
+.hero::after{content:"";position:absolute;right:30px;bottom:-70px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero>*{position:relative;z-index:1}
+.hero .wl{font-size:14px;opacity:.9;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hero .wl b{font-weight:800;font-size:17px}
+.hero small.l{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-top:16px;font-weight:600}
+.hero .big{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:2px 0 4px;word-break:break-word}
+.hero .sub{display:flex;gap:16px;font-size:13px;opacity:.92;flex-wrap:wrap}.hero .sub b{font-weight:700}
+.hero svg.sp{display:block;width:100%;height:46px;margin-top:10px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(255,255,255,.2);color:#fff;letter-spacing:.02em}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;background:var(--gl);color:var(--gd)}.pill.y{background:var(--yl);color:#7a5a00}.pill.r{background:var(--redl);color:var(--red)}
+/* stats */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border-radius:18px;padding:13px 12px;box-shadow:var(--sh);border:1px solid rgba(226,232,240,.6);min-width:0}
+.stat .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--gl);color:var(--g);margin-bottom:8px}.stat .ic svg{width:17px;height:17px}
+.stat.e .ic{background:var(--yl);color:#a37d00}.stat.n .ic{background:#eef2ff;color:#3b4a8a}
+.stat small{display:block;color:var(--mut);font-size:11.5px;font-weight:600}.stat b{display:block;font-size:15px;font-weight:800;margin-top:1px;word-break:break-word}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pos{color:var(--g)}.neg{color:var(--red)}
+/* controls */
+.btn{border:0;border-radius:14px;padding:13px 18px;font-weight:700;cursor:pointer;background:linear-gradient(180deg,var(--g2),var(--g));color:#fff;font-size:15px;min-height:48px;box-shadow:0 6px 14px -6px rgba(14,134,37,.6);transition:transform .08s}
+.btn.y{background:linear-gradient(180deg,var(--y2),var(--y));color:#2b2100;box-shadow:0 6px 14px -6px rgba(234,183,4,.75)}
+.btn.o{background:#fff;color:var(--g);border:1.5px solid #cfe6d4;box-shadow:none}.btn.d{background:#fff;color:var(--red);border:1.5px solid #f6c5ca;box-shadow:none}
+.btn.sm{padding:8px 13px;min-height:38px;font-size:13.5px;border-radius:11px}.btn.block{width:100%}.btn:active{transform:scale(.98)}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:13px 0 6px}
+input,select{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;min-height:48px;outline:0;transition:border .15s,box-shadow .15s}
+input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 4px rgba(14,134,37,.12)}
+.amt{font-size:20px;font-weight:700}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.seg{display:flex;background:#eef2f1;border-radius:14px;padding:4px;gap:4px;margin-bottom:14px}.seg button{flex:1;border:0;background:none;padding:10px;border-radius:11px;font-weight:700;color:var(--mut);cursor:pointer;font-size:14px}.seg button.on{background:#fff;color:var(--gd);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.hint{font-size:12.5px;color:var(--mut);margin:7px 2px}
+/* list */
+.item{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0;padding-bottom:0}
+.item .m{flex:1;min-width:0}.item .m b{display:block;font-size:14.5px}.item .m small{color:var(--mut);display:block;font-size:12.5px;overflow-wrap:anywhere}
+.item .a{font-weight:800;white-space:nowrap;font-size:14.5px}.a.in{color:var(--g)}.a.out{color:var(--red)}
+.dot{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--gl);color:var(--g)}.dot.e{background:var(--yl);color:#a37d00}.dot svg{width:18px;height:18px}
+.x{border:0;background:#f1f5f4;border-radius:10px;width:34px;height:34px;color:var(--mut);cursor:pointer;flex:none}
+.empty{text-align:center;color:var(--mut);padding:20px 8px}
+.by{display:inline-flex;align-items:center;gap:4px;background:#f1f5f4;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:600;color:#475569;margin-left:4px}
+.dayhd{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--mut);padding:14px 2px 4px;text-transform:uppercase;letter-spacing:.04em}
+.bar{height:8px;border-radius:9px;background:#edf2f0;overflow:hidden;margin:7px 0 3px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--g),var(--g2));border-radius:9px}.bar.y i{background:linear-gradient(90deg,var(--y),var(--y2))}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);flex-wrap:wrap;margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.donut{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.donut svg{width:150px;height:150px;flex:none;margin:0 auto}.dl{flex:1;min-width:170px}
+.dl div{display:flex;align-items:center;gap:8px;font-size:13px;padding:4px 0}.dl i{width:10px;height:10px;border-radius:3px;flex:none}.dl span{margin-left:auto;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:flex;align-items:center;gap:6px;background:var(--gl);color:var(--gd);border-radius:99px;padding:6px 8px 6px 12px;font-weight:600;font-size:13.5px}
+.chip button{border:0;background:rgba(0,0,0,.08);border-radius:50%;width:22px;height:22px;cursor:pointer;line-height:1}
+/* bottom nav */
+.nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:560px;margin:0 auto;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;display:flex;z-index:30;padding:6px;box-shadow:0 14px 34px -10px rgba(15,23,42,.35)}
+.nav button{flex:1;border:0;background:none;padding:8px 2px 6px;font-size:10.5px;font-weight:700;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;border-radius:18px}
+.nav svg{width:22px;height:22px}.nav button.on{color:var(--gd);background:var(--gl)}.nav button.on svg{stroke:var(--g)}
+/* login */
+.lg{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(160deg,#064012 0%,#0A5F1A 45%,#0E8625 100%)}
+.lg-hero{padding:38px 20px 70px;text-align:center;color:#fff;position:relative;overflow:hidden}
+.lg-hero::before{content:"";position:absolute;left:50%;top:-110px;width:420px;height:420px;margin-left:-210px;border-radius:50%;border:44px solid rgba(234,183,4,.16)}
+.lg-hero img{position:relative;width:132px;height:132px;border-radius:50%;box-shadow:0 0 0 5px #fff,0 0 0 9px var(--y),0 18px 40px rgba(0,0,0,.35)}
+.lg-hero h1{position:relative;margin:18px 0 2px;font-size:28px;font-weight:800}.lg-hero p{position:relative;margin:0;opacity:.85}
+.lg-card{flex:1;background:var(--bg);border-radius:30px 30px 0 0;margin-top:-34px;padding:26px 18px 40px;position:relative;box-shadow:0 -10px 30px rgba(0,0,0,.15)}
+.lg-in{max-width:440px;margin:0 auto}.lg-in h2{margin:0 0 4px;font-size:20px}.lg-in>p{margin:0 0 16px;color:var(--mut)}
+.profiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pf{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px 10px;text-align:center;cursor:pointer;box-shadow:var(--sh);transition:transform .1s,border .15s}
+.pf:active,.pf:hover{border-color:var(--g);transform:translateY(-2px)}.pf .av{margin:0 auto 8px}.pf b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pf small{color:var(--mut);font-size:12px}
+.linkbtn{background:none;border:0;color:var(--g);font-weight:700;cursor:pointer;padding:14px 4px;width:100%}
+.err{color:var(--red);font-weight:600;min-height:20px;margin:8px 2px 0;font-size:13.5px}
+.who{display:flex;align-items:center;gap:12px;margin-bottom:6px}.who b{font-size:18px;display:block}.who small{color:var(--mut)}
+/* modal & toast */
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:50;display:none;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}#modal.open{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+.grab{width:42px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}.sheet h3{margin:4px 0 4px;font-size:19px}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-weight:600;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}#toast.err{background:var(--red)}
+svg text{font-family:inherit}
+@media(max-width:380px){.grid3{grid-template-columns:1fr}.hero .big{font-size:28px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ---------- Data ---------- */
+const KEY = 'broast_almasi_v2', OLD_KEY = 'broast_almasi_v1', SESS = 'bam_session';
+const LOGO = 'public/assets/logo.png';
+const DEF_CATS = ['Chicken & Meat', 'Cooking Oil & Spices', 'Packaging', 'Electricity/Utilities', 'Maintenance'];
+const CHANNELS = ['Cash', 'Mada / Card', 'Delivery Apps'];
+const OTHER = '__other';
+const ROLE = { admin: 'Admin', partner: 'Partner / Manager View', staff: 'Staff Entry Only' };
+const PAL = ['#0E8625', '#EAB704', '#BE0419', '#0A5F1A', '#F6CF3A', '#64748B', '#16A034', '#94A3B8'];
+
+function hash(s) { let h = 5381; const t = 'bam|' + s; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return 'h' + h; }
+const mkAdmin = pw => ({ id: 'admin', name: 'Admin', username: 'Admin', role: 'admin', pw });
+function normalize(d) {
+  if (!d || !Array.isArray(d.entries)) return null;
+  if (!Array.isArray(d.users) || !d.users.some(u => u.role === 'admin')) { // v1 data (single PIN) -> v2
+    d = { ...d, users: [mkAdmin(d.pin || hash('1234')), ...(d.users || [])] };
+    d.entries = d.entries.map(e => e.uid ? e : { ...e, uid: 'admin', by: 'Admin' });
+    d.pays = (d.pays || []).map(p => p.by ? p : { ...p, uid: 'admin', by: 'Admin' });
+  }
+  return Object.assign({ cats: [...DEF_CATS], emps: [], pays: [] }, d);
+}
+function load() {
+  for (const k of [KEY, OLD_KEY]) { try { const d = normalize(JSON.parse(localStorage.getItem(k))); if (d) return d; } catch (e) {} }
+  return { users: [mkAdmin(hash('1234'))], cats: [...DEF_CATS], entries: [], emps: [], pays: [] };
+}
+let S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — browser storage is full or blocked', 1); return false; } }
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const thisMonth = () => today().slice(0, 7);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => 'SAR ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = v => { const n = Math.round(parseFloat(v) * 100) / 100; return isFinite(n) ? n : NaN; };
+const ini = n => (String(n).trim()[0] || '?').toUpperCase();
+const dLabel = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); };
+const mLabel = s => { const [y, m] = s.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+const tm = ts => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const shiftMonth = (s, k) => { const [y, m] = s.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const daysIn = s => { const [y, m] = s.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+let toastT; function toast(msg, isErr) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (isErr ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2400); }
+
+/* ---------- Session ---------- */
+const ui = { uid: null, tab: 'dash', lg: 'pick', lgUid: null, err: '', fails: 0, lock: 0,
+  dMonth: thisMonth(), selDay: null, vMode: 'day', vDate: today(), vMonth: thisMonth(), vFilter: 'all', vUser: 'all',
+  entType: 'expense', stMonth: thisMonth() };
+const me = () => S.users.find(u => u.id === ui.uid) || null;
+const TABS = {
+  admin: [['dash', 'Home'], ['ledger', 'Ledger'], ['add', 'Add'], ['staff', 'Salaries'], ['set', 'Settings']],
+  partner: [['dash', 'Home'], ['ledger', 'Ledger'], ['add', 'Add']],
+  staff: [['sales', 'Sales'], ['exp', 'Expense'], ['mine', 'Today']]
+};
+const homeTab = r => TABS[r][0][0];
+function signIn(u) { ui.uid = u.id; ui.tab = homeTab(u.role); ui.err = ''; ui.fails = 0; try { u.role === 'admin' ? sessionStorage.removeItem(SESS) : sessionStorage.setItem(SESS, u.id); } catch (e) {} }
+function signOut() { ui.uid = null; ui.lg = 'pick'; ui.lgUid = null; ui.err = ''; try { sessionStorage.removeItem(SESS); } catch (e) {} closeModal(); }
+try { const s = S.users.find(u => u.id === sessionStorage.getItem(SESS)); if (s && s.role !== 'admin') signIn(s); } catch (e) {}
+
+/* ---------- Ledger ---------- */
+function allTx() {
+  const red = me() && me().role === 'partner'; // partners see salary totals, not who was paid
+  return [
+    ...S.entries.map(e => ({ ...e, src: 'e' })),
+    ...S.pays.map(p => ({ id: p.id, date: p.date, type: 'expense', cat: 'Salaries', amt: p.amt, ts: p.ts, src: 'p', uid: p.uid, by: p.by,
+      desc: red ? '' : `${p.name} — ${p.kind === 'advance' ? 'Advance' : 'Salary'}${p.note ? ' (' + p.note + ')' : ''}` }))
+  ];
+}
+const sum = (l, t) => l.filter(x => x.type === t).reduce((a, x) => a + x.amt, 0);
+const stats = l => { const i = sum(l, 'sales'), e = sum(l, 'expense'); return { i, e, n: i - e }; };
+const inDay = d => allTx().filter(x => x.date === d);
+const inMonth = m => allTx().filter(x => x.date.startsWith(m));
+const cls = n => n < 0 ? 'neg' : 'pos';
+const byName = x => x.by || '—';
+
+/* ---------- Icons ---------- */
+const IC = {
+  dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z"/>',
+  ledger: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+  add: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  staff: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 8M22 21c0-3-2-5-4-5.5"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 00-2.2-1.3L14 3h-4l-.4 2.5a7 7 0 00-2.2 1.3l-2.3-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-1a7 7 0 002.2 1.3L10 21h4l.4-2.5a7 7 0 002.2-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/>',
+  sales: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+  exp: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  mine: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  out: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
+  dl: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  up: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>', down: '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
+  wallet: '<path d="M3 7h16a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l2-3h12M16 14h2"/>'
+};
+const ico = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
+
+/* ---------- Render ---------- */
+function render() {
+  let U = me(); if (ui.uid && !U) { signOut(); }
+  U = me();
+  $('#app').innerHTML = U ? shell(U) : loginView();
+  const f = $('#focus'); if (f && !ui.noFocus) f.focus();
+}
+
+/* ---------- Login ---------- */
+function loginView() {
+  let body;
+  if (ui.lg === 'pick') {
+    body = `<h2>Who's signing in?</h2><p>Choose your profile to continue.</p><div class="profiles">${S.users.map(u => `<div class="pf" data-act="pick" data-id="${u.id}"><div class="av avl ${u.role}">${esc(ini(u.name))}</div><b>${esc(u.name)}</b><small>${ROLE[u.role].split(' /')[0]}</small></div>`).join('')}</div>
+      <button class="linkbtn" data-act="byname">Sign in with username instead</button>`;
+  } else {
+    const u = ui.lg === 'pw' ? S.users.find(x => x.id === ui.lgUid) : null;
+    body = `<button class="linkbtn" style="text-align:left;padding:0 0 12px" data-act="lgback">← Back</button>
+      ${u ? `<div class="who"><div class="av avl ${u.role}">${esc(ini(u.name))}</div><div><b>${esc(u.name)}</b><small>${ROLE[u.role]}</small></div></div>` : '<h2>Sign in</h2>'}
+      <form data-form="login" autocomplete="off">${u ? '' : '<label>Username</label><input name="username" id="focus" autocapitalize="none" autocomplete="username" required>'}
+      <label>Password / PIN</label><input name="pw" type="password" ${u ? 'id="focus"' : ''} autocomplete="current-password" required>
+      <div class="err">${esc(ui.err)}</div><button class="btn y block" type="submit" style="margin-top:8px">Sign In</button></form>`;
+  }
+  return `<div class="lg"><div class="lg-hero"><img src="${LOGO}" alt="Broast Al Masi logo"><h1>Broast Al Masi</h1><p>Restaurant Management Platform</p></div><div class="lg-card"><div class="lg-in">${body}</div></div></div>`;
+}
+
+/* ---------- Shell ---------- */
+function shell(U) {
+  if (!TABS[U.role].some(t => t[0] === ui.tab)) ui.tab = homeTab(U.role);
+  const body = { dash: dashTab, ledger: ledgerTab, add: addTab, staff: salaryTab, set: setTab, sales: staffSales, exp: staffExp, mine: staffMine }[ui.tab];
+  return `<header class="top"><img class="hl" src="${LOGO}" alt="Broast Al Masi"><div class="ht"><b>Broast Al Masi</b><small>${esc(ROLE[U.role].split(' /')[0])}</small></div>
+    <div class="uchip"><span class="av ${U.role}" style="width:26px;height:26px;font-size:12px">${esc(ini(U.name))}</span><span class="n">${esc(U.name)}</span></div>
+    <button class="iconbtn" data-act="logout" aria-label="Sign out">${ico('out')}</button></header>
+  <main class="wrap">${body(U)}</main>
+  <nav class="nav">${TABS[U.role].map(([k, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${ico(k)}${l}</button>`).join('')}</nav>`;
+}
+
+/* ---------- Shared forms ---------- */
+const catOptions = () => S.cats.map(c => `<option>${esc(c)}</option>`).join('') + `<option value="${OTHER}">Other — type custom name…</option>`;
+function salesForm(withDate) {
+  return `<form data-form="sales" class="card"><h3>${withDate ? 'Add Sales' : "Today's Sales"}</h3>
+    ${withDate ? `<label>Date</label><input type="date" name="date" value="${today()}" max="${today()}" required>` : ''}
+    ${CHANNELS.map((c, i) => `<label>${c}</label><input class="amt" type="number" name="c${i}" inputmode="decimal" step="0.01" min="0" placeholder="0.00">`).join('')}
+    <label>Note (optional)</label><input name="note" maxlength="80" placeholder="e.g. Lunch shift">
+    <p class="hint">Leave a channel empty if there were no sales on it.</p><button class="btn y block" type="submit">Save Sales</button></form>`;
+}
+function expForm(withDate) {
+  return `<form data-form="exp" class="card"><h3>${withDate ? 'Add Expense' : "Today's Expense"}</h3>
+    ${withDate ? `<label>Date</label><input type="date" name="date" value="${today()}" max="${today()}" required>` : ''}
+    <label>Category</label><select name="cat" data-change="catsel">${catOptions()}</select>
+    <div id="customWrap" style="display:none"><label>Custom expense name</label><input name="custom" maxlength="40" placeholder="e.g. Gas cylinder, Taxi, Cleaning"></div>
+    <label>Description</label><input name="desc" maxlength="100" placeholder="What was it for?">
+    <label>Amount (SAR)</label><input class="amt" type="number" name="amt" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+    <div style="height:14px"></div><button class="btn y block" type="submit">Save Expense</button></form>`;
+}
+function addEntry(type, cat, desc, amt, date) { const U = me(); S.entries.push({ id: uid(), date, type, cat, desc, amt, ts: Date.now(), uid: U.id, by: U.name }); }
+function saveSales(f, date) {
+  const note = f.get('note').trim(); let n = 0;
+  CHANNELS.forEach((c, i) => { const v = num(f.get('c' + i)); if (v > 0) { addEntry('sales', c, note, v, date); n++; } });
+  if (!n) return toast('Enter at least one amount', 1);
+  if (save()) { toast('Sales saved ✓'); render(); }
+}
+function saveExp(f, date) {
+  let cat = f.get('cat'); if (cat === OTHER) { cat = f.get('custom').trim(); if (!cat) return toast('Type the custom expense name', 1); }
+  const amt = num(f.get('amt')); if (!(amt > 0)) return toast('Enter a valid amount', 1);
+  addEntry('expense', cat, f.get('desc').trim(), amt, date);
+  if (save()) { toast('Expense saved ✓'); render(); }
+}
+const row = (x, opts = {}) => `<div class="item"><div class="dot ${x.type === 'sales' ? '' : 'e'}">${ico(x.type === 'sales' ? 'up' : 'down')}</div>
+  <div class="m"><b>${esc(x.cat)}${x.src === 'p' ? ' <span class="pill y">salary</span>' : ''}</b><small>${opts.date ? dLabel(x.date) + ' · ' : ''}${tm(x.ts)}${x.desc ? ' · ' + esc(x.desc) : ''}${opts.noBy ? '' : `<span class="by">Added by ${esc(byName(x))}</span>`}</small></div>
+  <div class="a ${x.type === 'sales' ? 'in' : 'out'}">${x.type === 'sales' ? '+' : '−'}${fmt(x.amt)}</div>${opts.del || ''}</div>`;
+
+/* ---------- Staff workspace ---------- */
+function staffHero(U) {
+  const mine = S.entries.filter(e => e.date === today() && e.uid === U.id);
+  return `<section class="hero"><div class="wl">Welcome, <b>${esc(U.name)}</b> <span class="tag">${esc(ROLE[U.role])}</span></div>
+    <small class="l">Your entries today</small><div class="big">${mine.length} <span style="font-size:16px;font-weight:600;opacity:.85">item${mine.length === 1 ? '' : 's'}</span></div>
+    <div class="sub"><span>Sales <b>${fmt(sum(mine, 'sales'))}</b></span><span>Expenses <b>${fmt(sum(mine, 'expense'))}</b></span></div></section>`;
+}
+const staffSales = U => staffHero(U) + salesForm(false);
+const staffExp = U => staffHero(U) + expForm(false);
+function staffMine(U) {
+  const l = S.entries.filter(e => e.date === today() && e.uid === U.id).sort((a, b) => b.ts - a.ts);
+  const x = id => `<button class="x" data-act="delentry" data-id="${id}" aria-label="Delete">✕</button>`;
+  const sec = t => { const s = l.filter(e => e.type === t); return `<div class="card"><div class="ch"><h3>${t === 'sales' ? 'Sales' : 'Expenses'} entered today</h3><span class="pill ${t === 'sales' ? '' : 'y'}">${fmt(sum(s, t))}</span></div>` +
+    (s.length ? s.map(e => row(e, { noBy: true, del: x(e.id) })).join('') : '<div class="empty">Nothing entered yet</div>') + '</div>'; };
+  return staffHero(U) + `<p class="hint" style="margin-top:0">Only entries you added on ${dLabel(today())} are shown.</p>` + sec('sales') + sec('expense');
+}
+
+/* ---------- Dashboard (admin / partner) ---------- */
+function spark(days) {
+  const d = new Date(), pts = [];
+  for (let k = days - 1; k >= 0; k--) { const t = new Date(d); t.setDate(d.getDate() - k); pts.push(stats(inDay(ymd(t))).n); }
+  const hi = Math.max(...pts, 0), lo = Math.min(...pts, 0), W = 300, H = 46, y = v => hi === lo ? H / 2 : 4 + (hi - v) / (hi - lo) * (H - 8);
+  const p = pts.map((v, i) => `${(i / (days - 1) * W).toFixed(1)},${y(v).toFixed(1)}`);
+  return `<svg class="sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon points="0,${H} ${p.join(' ')} ${W},${H}" fill="rgba(255,255,255,.14)"/><polyline points="${p.join(' ')}" fill="none" stroke="#F6CF3A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function dashTab(U) {
+  const t = stats(inDay(today())), mo = ui.dMonth, ml = inMonth(mo), m = stats(ml);
+  const recent = [...allTx()].sort((a, b) => b.ts - a.ts).slice(0, 6);
+  return `<section class="hero"><div class="wl">Welcome, <b>${esc(U.name)}</b> <span class="tag">${esc(ROLE[U.role])}</span></div>
+    <small class="l">Monthly net profit · ${mLabel(mo)}</small><div class="big">${fmt(m.n)}</div>
+    <div class="sub"><span>Income <b>${fmt(m.i)}</b></span><span>Expenses <b>${fmt(m.e)}</b></span></div>${spark(14)}</section>
+  <div class="grid3">
+    <div class="stat"><div class="ic">${ico('up')}</div><small>Today's Income</small><b class="pos">${fmt(t.i)}</b></div>
+    <div class="stat e"><div class="ic">${ico('down')}</div><small>Today's Expenses</small><b>${fmt(t.e)}</b></div>
+    <div class="stat n"><div class="ic">${ico('wallet')}</div><small>Today's Net Profit</small><b class="${cls(t.n)}">${fmt(t.n)}</b></div></div>
+  <div class="card"><div class="ch"><button class="btn o sm" data-act="dmonth" data-v="-1">‹</button><h3 style="text-align:center">${mLabel(mo)}</h3><button class="btn o sm" data-act="dmonth" data-v="1">›</button></div>${chart(mo)}</div>
+  <div class="card"><h3>Expense breakdown</h3>${donut(ml)}</div>
+  <div class="card"><h3>Recent activity</h3>${recent.length ? recent.map(x => row(x, { date: true })).join('') : '<div class="empty">No activity yet</div>'}</div>`;
+}
+function donut(l) {
+  const ex = l.filter(x => x.type === 'expense'), tot = sum(ex, 'expense'), by = {};
+  ex.forEach(x => by[x.cat] = (by[x.cat] || 0) + x.amt);
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]); if (!rows.length) return '<div class="empty">No expenses this month</div>';
+  let off = 0;
+  const seg = rows.map(([c, v], i) => { const p = v / tot * 100, s = `<circle r="15.9155" cx="21" cy="21" fill="none" stroke="${PAL[i % PAL.length]}" stroke-width="6" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${25 - off}"/>`; off += p; return s; }).join('');
+  return `<div class="donut"><svg viewBox="0 0 42 42"><circle r="15.9155" cx="21" cy="21" fill="none" stroke="#edf2f0" stroke-width="6"/>${seg}<text x="21" y="20.5" text-anchor="middle" font-size="3" fill="#64748B">Total</text><text x="21" y="25" text-anchor="middle" font-size="3.4" font-weight="800" fill="#0F172A">${Math.round(tot).toLocaleString('en-US')}</text></svg>
+    <div class="dl">${rows.map(([c, v], i) => `<div><i style="background:${PAL[i % PAL.length]}"></i>${esc(c)}<span>${fmt(v)} · ${Math.round(v / tot * 100)}%</span></div>`).join('')}</div></div>`;
+}
+function breakdown(l) {
+  const ex = l.filter(x => x.type === 'expense'), tot = sum(ex, 'expense'), by = {};
+  ex.forEach(x => by[x.cat] = (by[x.cat] || 0) + x.amt);
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]); if (!rows.length) return '<div class="empty">No expenses</div>';
+  return rows.map(([c, v]) => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>${esc(c)}</b><span>${fmt(v)} · ${Math.round(v / tot * 100)}%</span></div><div class="bar y"><i style="width:${v / tot * 100}%"></i></div></div>`).join('');
+}
+function chart(mo) {
+  const n = daysIn(mo), data = [];
+  for (let d = 1; d <= n; d++) data.push(stats(inDay(`${mo}-${pad(d)}`)));
+  const hi = Math.max(0, ...data.map(x => Math.max(x.i, x.e))), lo = Math.min(0, ...data.map(x => x.n));
+  if (hi === 0 && lo === 0) return '<div class="empty">No data for this month yet</div>';
+  const W = 340, H = 170, T = 10, B = 20, ch = H - T - B, y = v => T + (hi - v) / (hi - lo) * ch, cw = W / n, bw = Math.max(2, cw * .36);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Daily income, expenses and profit"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#cbd5e1"/>`;
+  data.forEach((x, k) => {
+    const cx = k * cw + cw / 2;
+    if (ui.selDay === k + 1) s += `<rect x="${k * cw}" y="0" width="${cw}" height="${H - B}" fill="#f1f5f4" rx="3"/>`;
+    if (x.i > 0) s += `<rect x="${cx - bw - .5}" y="${y(x.i)}" width="${bw}" height="${y(0) - y(x.i)}" fill="#0E8625" rx="2"/>`;
+    if (x.e > 0) s += `<rect x="${cx + .5}" y="${y(x.e)}" width="${bw}" height="${y(0) - y(x.e)}" fill="#EAB704" rx="2"/>`;
+    if ((k + 1) % 5 === 0 || k === 0) s += `<text x="${cx}" y="${H - 6}" font-size="9" fill="#64748b" text-anchor="middle">${k + 1}</text>`;
+    s += `<rect data-act="selday" data-v="${k + 1}" x="${k * cw}" y="0" width="${cw}" height="${H - B}" fill="transparent" style="cursor:pointer"/>`;
+  });
+  s += `<polyline fill="none" stroke="#BE0419" stroke-width="1.8" stroke-linejoin="round" points="${data.map((x, k) => `${k * cw + cw / 2},${y(x.n)}`).join(' ')}"/></svg>`;
+  const sd = ui.selDay, r = sd ? data[sd - 1] : null;
+  const read = r ? `<div class="hint" style="color:var(--ink)"><b>${dLabel(`${mo}-${pad(sd)}`)}</b><br>Income ${fmt(r.i)} · Expenses ${fmt(r.e)} · Profit <b class="${cls(r.n)}">${fmt(r.n)}</b></div>` : '<div class="hint">Tap a day to see its figures.</div>';
+  return s + `<div class="legend"><span><i style="background:#0E8625"></i>Income</span><span><i style="background:#EAB704"></i>Expenses</span><span><i style="background:#BE0419"></i>Net profit</span></div>` + read;
+}
+
+/* ---------- Ledger (admin / partner) ---------- */
+function ledgerData() {
+  const day = ui.vMode === 'day', per = day ? ui.vDate : ui.vMonth, all = day ? inDay(per) : inMonth(per);
+  let l = all;
+  if (ui.vFilter === '__sales') l = l.filter(x => x.type === 'sales'); else if (ui.vFilter !== 'all') l = l.filter(x => x.type === 'expense' && x.cat === ui.vFilter);
+  if (ui.vUser !== 'all') l = l.filter(x => x.uid === ui.vUser);
+  return { day, per, all, l: [...l].sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts) };
+}
+function ledgerTab(U) {
+  const { day, per, all, l } = ledgerData(), st = stats(all), admin = U.role === 'admin';
+  const cats = new Set([...S.cats, 'Salaries']); S.entries.forEach(e => e.type === 'expense' && cats.add(e.cat));
+  const names = {}; S.entries.forEach(e => names[e.uid] = e.by); S.pays.forEach(p => names[p.uid] = p.by); S.users.forEach(u => names[u.id] = u.name);
+  const del = x => admin ? `<button class="x" data-act="deltx" data-src="${x.src}" data-id="${x.id}" aria-label="Delete">✕</button>` : '';
+  let list;
+  if (!l.length) list = '<div class="empty">No items found</div>';
+  else if (day) list = l.map(x => row(x, { del: del(x) })).join('');
+  else { const g = {}; l.forEach(x => (g[x.date] = g[x.date] || []).push(x)); list = Object.keys(g).sort().reverse().map(d => { const s = stats(g[d]); return `<div class="dayhd"><span>${dLabel(d)}</span><span class="${cls(s.n)}">Net ${fmt(s.n)}</span></div>` + g[d].map(x => row(x, { del: del(x) })).join(''); }).join(''); }
+  const filtered = ui.vFilter !== 'all' || ui.vUser !== 'all';
+  return `<div class="card"><div class="seg"><button class="${day ? 'on' : ''}" data-act="vmode" data-v="day">Daily</button><button class="${!day ? 'on' : ''}" data-act="vmode" data-v="month">Monthly</button></div>
+    ${day ? `<label style="margin-top:0">Date</label><input type="date" value="${ui.vDate}" data-change="vdate">` : `<label style="margin-top:0">Month</label><input type="month" value="${ui.vMonth}" data-change="vmonth">`}
+    <div class="row"><div><label>Category</label><select data-change="vfilter"><option value="all">All items</option><option value="__sales"${ui.vFilter === '__sales' ? ' selected' : ''}>Sales only</option>${[...cats].map(c => `<option value="${esc(c)}"${ui.vFilter === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div><label>Added by</label><select data-change="vuser"><option value="all">Everyone</option>${Object.entries(names).map(([id, n]) => `<option value="${esc(id)}"${ui.vUser === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div></div></div>
+  <div class="grid3"><div class="stat"><div class="ic">${ico('up')}</div><small>Income</small><b class="pos">${fmt(st.i)}</b></div><div class="stat e"><div class="ic">${ico('down')}</div><small>Expenses</small><b>${fmt(st.e)}</b></div>
+    <div class="stat n"><div class="ic">${ico('wallet')}</div><small>${day ? 'Daily' : 'Monthly'} Profit</small><b class="${cls(st.n)}">${fmt(st.n)}</b></div></div>
+  ${day ? '' : `<div class="card"><h3>Expense breakdown</h3>${breakdown(all)}</div>`}
+  <div class="card"><div class="ch"><h3>${l.length} item${l.length === 1 ? '' : 's'}${filtered ? ` · ${fmt(l.reduce((a, x) => a + x.amt, 0))}` : ''}</h3><button class="btn y sm" data-act="exportledger" ${l.length ? '' : 'disabled style="opacity:.5"'}>⬇ Export CSV</button></div>${list}</div>`;
+}
+
+/* ---------- Add (admin / partner) ---------- */
+function addTab(U) {
+  const admin = U.role === 'admin';
+  return `<div class="seg"><button class="${ui.entType === 'expense' ? 'on' : ''}" data-act="enttype" data-v="expense">+ Expense</button><button class="${ui.entType === 'sales' ? 'on' : ''}" data-act="enttype" data-v="sales">+ Sales</button></div>
+  ${ui.entType === 'expense' ? expForm(admin) : salesForm(admin)}
+  <div class="card"><h3>Expense categories</h3><div class="chips">${S.cats.map((c, i) => `<span class="chip">${esc(c)}${admin ? `<button data-act="delcat" data-i="${i}" aria-label="Remove ${esc(c)}">✕</button>` : ''}</span>`).join('') || '<span class="hint">No categories</span>'}</div>
+    <form data-form="cat" class="row" style="margin-top:14px;align-items:end"><div><label style="margin-top:0">+ Add Custom Category</label><input name="name" maxlength="40" placeholder="e.g. Gas, Rent, Cleaning" required></div><button class="btn y" style="flex:none" type="submit">Add</button></form>
+    <p class="hint">${admin ? 'Removing a category never deletes past expenses. ' : ''}Anyone can also type a one-off name via "Other".</p></div>`;
+}
+
+/* ---------- Salaries (admin) ---------- */
+const paidIn = (eid, m) => S.pays.filter(p => p.emp === eid && p.date.startsWith(m)).reduce((a, p) => a + p.amt, 0);
+function salaryTab() {
+  const m = ui.stMonth, tot = S.emps.reduce((a, e) => a + e.salary, 0), paid = S.emps.reduce((a, e) => a + paidIn(e.id, m), 0);
+  const cards = S.emps.map(e => {
+    const p = paidIn(e.id, m), rem = e.salary - p, pc = Math.min(100, e.salary ? p / e.salary * 100 : 0);
+    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div style="display:flex;gap:10px;align-items:center"><span class="av staff">${esc(ini(e.name))}</span><div><b style="font-size:16px">${esc(e.name)}</b><div class="hint" style="margin:0">${esc(e.role || '—')}</div></div></div><div style="text-align:right"><small class="hint">Monthly salary</small><br><b>${fmt(e.salary)}</b></div></div>
+      <div class="bar"><i style="width:${pc}%"></i></div><div style="display:flex;justify-content:space-between;font-size:13.5px"><span>Paid <b>${fmt(p)}</b></span><span>${rem < 0 ? 'Overpaid' : 'Remaining'} <b class="${rem < 0 ? 'neg' : rem === 0 ? 'pos' : ''}">${fmt(Math.abs(rem))}</b></span></div>
+      <div class="row" style="margin-top:12px"><button class="btn sm" data-act="pay" data-id="${e.id}">+ Pay / Advance</button><button class="btn o sm" data-act="hist" data-id="${e.id}">History</button><button class="btn o sm" style="flex:none" data-act="editemp" data-id="${e.id}">Edit</button></div></div>`;
+  }).join('') || '<div class="card empty">No employees yet. Add your first one below.</div>';
+  return `<div class="card"><div class="ch" style="margin:0"><button class="btn o sm" data-act="smonth" data-v="-1">‹</button><h3 style="text-align:center">${mLabel(m)}</h3><button class="btn o sm" data-act="smonth" data-v="1">›</button></div></div>
+  <div class="grid3"><div class="stat"><div class="ic">${ico('staff')}</div><small>Total salaries</small><b>${fmt(tot)}</b></div><div class="stat e"><div class="ic">${ico('down')}</div><small>Paid so far</small><b>${fmt(paid)}</b></div><div class="stat n"><div class="ic">${ico('wallet')}</div><small>Still due</small><b>${fmt(Math.max(0, tot - paid))}</b></div></div>
+  <p class="hint">Every payment is automatically counted in that month's expenses.</p>${cards}<button class="btn y block" data-act="addemp">+ Add Employee</button>`;
+}
+function empModal(e) {
+  modal(`<h3>${e ? 'Edit Employee' : 'Add Employee'}</h3><form data-form="emp" data-id="${e ? e.id : ''}">
+    <label>Name</label><input name="name" required maxlength="40" value="${e ? esc(e.name) : ''}">
+    <label>Role</label><input name="role" maxlength="40" placeholder="Cook, Cashier, Driver…" value="${e ? esc(e.role) : ''}">
+    <label>Monthly Salary (SAR)</label><input class="amt" type="number" name="salary" inputmode="decimal" step="0.01" min="0" required value="${e ? e.salary : ''}">
+    <div class="row" style="margin-top:16px">${e ? `<button class="btn d" type="button" data-act="delemp" data-id="${e.id}">Remove</button>` : ''}<button class="btn y" type="submit">Save</button></div></form>`);
+}
+function payModal(e) {
+  const rem = e.salary - paidIn(e.id, ui.stMonth);
+  modal(`<h3>Pay ${esc(e.name)}</h3><p class="hint">Remaining for ${mLabel(ui.stMonth)}: <b>${fmt(rem)}</b></p><form data-form="pay" data-id="${e.id}">
+    <label>Type</label><select name="kind"><option value="salary">Salary payment</option><option value="advance">Advance</option></select>
+    <label>Amount (SAR)</label><input class="amt" type="number" name="amt" inputmode="decimal" step="0.01" min="0.01" required value="${rem > 0 ? rem : ''}">
+    <label>Date</label><input type="date" name="date" required value="${ui.stMonth === thisMonth() ? today() : ui.stMonth + '-01'}">
+    <label>Note (optional)</label><input name="note" maxlength="60"><div style="height:16px"></div><button class="btn y block" type="submit">Record Payment</button></form>`);
+}
+function histModal(e) {
+  const l = S.pays.filter(p => p.emp === e.id && p.date.startsWith(ui.stMonth)).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  modal(`<h3>${esc(e.name)} · ${mLabel(ui.stMonth)}</h3>` + (l.length ? l.map(p => `<div class="item"><div class="m"><b>${p.kind === 'advance' ? 'Advance' : 'Salary'}</b><small>${dLabel(p.date)}${p.note ? ' · ' + esc(p.note) : ''}<span class="by">Added by ${esc(p.by || '—')}</span></small></div><div class="a">${fmt(p.amt)}</div><button class="x" data-act="delpay" data-id="${p.id}" data-emp="${e.id}">✕</button></div>`).join('') : '<div class="empty">No payments this month</div>') + '<button class="btn o block" style="margin-top:14px" data-act="closemodal">Close</button>');
+}
+
+/* ---------- Settings (admin) ---------- */
+function setTab(U) {
+  const n = S.entries.length + S.pays.length;
+  return `<div class="card"><div class="ch"><h3>Manage Users &amp; Passwords</h3><button class="btn y sm" data-act="adduser">+ Add User</button></div>
+    ${S.users.map(u => `<div class="item"><span class="av ${u.role}">${esc(ini(u.name))}</span><div class="m"><b>${esc(u.name)}${u.id === U.id ? ' <span class="pill">you</span>' : ''}</b><small>@${esc(u.username)} · ${ROLE[u.role]}</small></div>
+      <button class="btn o sm" data-act="edituser" data-id="${u.id}">Edit</button>${u.role === 'admin' ? '' : `<button class="x" data-act="deluser" data-id="${u.id}" aria-label="Delete user">✕</button>`}</div>`).join('')}
+    <p class="hint">Edit your own row to change the Admin username or password. Staff Entry users can only add today's entries; Partner users can also view summaries and the ledger.</p></div>
+  <div class="card"><h3>Export Full Report</h3><p class="hint" style="margin-top:0">One CSV with every transaction (including who added it), daily &amp; monthly summaries and staff salary status. Opens directly in Excel.</p><button class="btn y block" data-act="csv">⬇ Export Full Report (CSV / Excel)</button></div>
+  <div class="card"><h3>Backup &amp; Restore</h3><p class="hint" style="margin-top:0">All data lives in this browser (${n} records, ${S.users.length} users). Download a backup regularly.</p>
+    <div class="row"><button class="btn o" data-act="backup">Download Backup</button><button class="btn o" data-act="restore">Restore Backup</button></div><input type="file" id="file" accept=".json,application/json" style="display:none"></div>
+  <div class="card"><h3>Danger zone</h3><button class="btn d block" data-act="wipe">Erase all sales, expenses &amp; salary data</button><p class="hint">Users and passwords are kept.</p></div>`;
+}
+function userModal(u) {
+  const isAdmin = u && u.role === 'admin';
+  modal(`<h3>${u ? 'Edit ' + esc(u.name) : 'Add User'}</h3><form data-form="user" data-id="${u ? u.id : ''}" autocomplete="off">
+    <label>Name</label><input name="name" required maxlength="30" placeholder="e.g. Nabeel" value="${u ? esc(u.name) : ''}">
+    <label>Username</label><input name="username" required maxlength="30" autocapitalize="none" placeholder="used to sign in" value="${u ? esc(u.username) : ''}">
+    ${isAdmin ? '' : `<label>Role</label><select name="role"><option value="staff"${u && u.role === 'staff' ? ' selected' : ''}>Staff Entry Only</option><option value="partner"${u && u.role === 'partner' ? ' selected' : ''}>Partner / Manager View</option></select>`}
+    <label>${u ? 'New password / PIN' : 'Password / PIN'}</label><input name="pw" type="text" autocomplete="off" minlength="4" maxlength="40" ${u ? 'placeholder="Leave blank to keep current"' : 'required placeholder="At least 4 characters"'}>
+    <div class="row" style="margin-top:18px"><button class="btn o" type="button" data-act="closemodal">Cancel</button><button class="btn y" type="submit">Save</button></div></form>`);
+}
+
+/* ---------- Export ---------- */
+function csvCell(v) { if (typeof v === 'number') return v.toFixed(2); let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+const csvRow = a => a.map(csvCell).join(',');
+const stamp = x => `${x.date} ${tm(x.ts)}`;
+function buildCsv() {
+  const tx = allTx().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts), R = [];
+  R.push(csvRow(['BROAST AL MASI — FULL REPORT']), csvRow(['Generated', new Date().toLocaleString('en-GB')]), csvRow(['Currency', 'SAR']), '');
+  R.push(csvRow(['TRANSACTIONS']), csvRow(['Date', 'Type', 'Category', 'Description', 'Amount (SAR)', 'Added By']));
+  tx.forEach(x => R.push(csvRow([x.date, x.type === 'sales' ? 'Income' : 'Expense', x.cat, x.desc, x.amt, byName(x)])));
+  const byD = {}; tx.forEach(x => { (byD[x.date] = byD[x.date] || []).push(x); });
+  R.push('', csvRow(['DAILY SUMMARY']), csvRow(['Date', 'Income', 'Expenses', 'Net Profit']));
+  Object.keys(byD).sort().forEach(d => { const s = stats(byD[d]); R.push(csvRow([d, s.i, s.e, s.n])); });
+  const mons = [...new Set(tx.map(x => x.date.slice(0, 7)))].sort();
+  R.push('', csvRow(['MONTHLY SUMMARY']), csvRow(['Month', 'Income', 'Expenses (incl. salaries)', 'Net Profit']));
+  mons.forEach(m => { const s = stats(inMonth(m)); R.push(csvRow([m, s.i, s.e, s.n])); });
+  R.push('', csvRow(['EXPENSES BY CATEGORY (by month)']), csvRow(['Month', 'Category', 'Amount']));
+  mons.forEach(m => { const by = {}; inMonth(m).filter(x => x.type === 'expense').forEach(x => by[x.cat] = (by[x.cat] || 0) + x.amt); Object.entries(by).forEach(([c, v]) => R.push(csvRow([m, c, v]))); });
+  const m = thisMonth();
+  R.push('', csvRow(['STAFF SALARIES — ' + m]), csvRow(['Name', 'Role', 'Monthly Salary', 'Paid This Month', 'Remaining']));
+  S.emps.forEach(e => { const p = paidIn(e.id, m); R.push(csvRow([e.name, e.role, e.salary, p, e.salary - p])); });
+  R.push('', csvRow(['SALARY PAYMENTS']), csvRow(['Date', 'Employee', 'Type', 'Amount', 'Note', 'Added By']));
+  [...S.pays].sort((a, b) => a.date.localeCompare(b.date)).forEach(p => R.push(csvRow([p.date, p.name, p.kind, p.amt, p.note, p.by || '—'])));
+  return '﻿' + R.join('\r\n');
+}
+function ledgerCsv() {
+  const { per, l } = ledgerData(), R = [csvRow(['Broast Al Masi — Ledger', per, 'SAR']), csvRow(['Date', 'Time', 'Type', 'Category', 'Description', 'Amount (SAR)', 'Added By'])];
+  [...l].sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts).forEach(x => R.push(csvRow([x.date, tm(x.ts), x.type === 'sales' ? 'Income' : 'Expense', x.cat, x.desc, x.amt, byName(x)])));
+  const s = stats(l); R.push('', csvRow(['', '', '', '', 'Income', s.i]), csvRow(['', '', '', '', 'Expenses', s.e]), csvRow(['', '', '', '', 'Net', s.n]));
+  return '﻿' + R.join('\r\n');
+}
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* ---------- Modal ---------- */
+function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`; m.classList.add('open'); }
+function closeModal() { const m = $('#modal'); m.classList.remove('open'); m.innerHTML = ''; }
+
+/* ---------- Events ---------- */
+document.addEventListener('click', ev => {
+  if (ev.target.id === 'modal') return closeModal();
+  const el = ev.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, v = el.dataset.v, id = el.dataset.id, U = me(), admin = U && U.role === 'admin';
+  const adminOnly = ['deltx', 'delcat', 'addemp', 'editemp', 'pay', 'hist', 'delemp', 'delpay', 'csv', 'backup', 'restore', 'wipe', 'adduser', 'edituser', 'deluser', 'smonth'];
+  if (adminOnly.includes(a) && !admin) return;
+  switch (a) {
+    case 'pick': ui.lg = 'pw'; ui.lgUid = id; ui.err = ''; break;
+    case 'byname': ui.lg = 'name'; ui.err = ''; break;
+    case 'lgback': ui.lg = 'pick'; ui.err = ''; break;
+    case 'logout': signOut(); break;
+    case 'tab': ui.tab = v; break;
+    case 'dmonth': ui.dMonth = shiftMonth(ui.dMonth, +v); ui.selDay = null; break;
+    case 'selday': ui.selDay = ui.selDay === +v ? null : +v; break;
+    case 'vmode': ui.vMode = v; break;
+    case 'enttype': ui.entType = v; break;
+    case 'smonth': ui.stMonth = shiftMonth(ui.stMonth, +v); break;
+    case 'delentry': { const e = S.entries.find(x => x.id === id); if (!U || !e || e.date !== today() || e.uid !== U.id || !confirm('Delete this entry?')) return; S.entries = S.entries.filter(x => x.id !== id); save(); toast('Deleted'); break; }
+    case 'deltx': if (!confirm('Delete this item permanently?')) return; if (el.dataset.src === 'p') S.pays = S.pays.filter(x => x.id !== id); else S.entries = S.entries.filter(x => x.id !== id); save(); toast('Deleted'); break;
+    case 'delcat': { const c = S.cats[+el.dataset.i]; if (!confirm(`Remove category "${c}"? Past expenses keep their label.`)) return; S.cats.splice(+el.dataset.i, 1); save(); break; }
+    case 'exportledger': if (!U || U.role === 'staff') return; download(`Broast-Al-Masi-Ledger-${ledgerData().per}.csv`, ledgerCsv(), 'text/csv;charset=utf-8'); toast('Ledger exported'); return;
+    case 'addemp': return empModal(null);
+    case 'editemp': return empModal(S.emps.find(e => e.id === id));
+    case 'pay': return payModal(S.emps.find(e => e.id === id));
+    case 'hist': return histModal(S.emps.find(e => e.id === id));
+    case 'closemodal': closeModal(); break;
+    case 'delemp': { const e = S.emps.find(x => x.id === id); if (!confirm(`Remove ${e.name}? Their past payments stay in the expense records.`)) return; S.emps = S.emps.filter(x => x.id !== id); save(); closeModal(); break; }
+    case 'delpay': { if (!confirm('Delete this payment?')) return; S.pays = S.pays.filter(x => x.id !== id); save(); histModal(S.emps.find(e => e.id === el.dataset.emp)); render(); return; }
+    case 'adduser': return userModal(null);
+    case 'edituser': return userModal(S.users.find(u => u.id === id));
+    case 'deluser': { const u = S.users.find(x => x.id === id); if (!u || u.role === 'admin' || !confirm(`Remove ${u.name}? They can no longer sign in. Their past entries stay in the ledger.`)) return; S.users = S.users.filter(x => x.id !== id); save(); toast(`${u.name} removed`); break; }
+    case 'csv': download(`Broast-Al-Masi-Report-${today()}.csv`, buildCsv(), 'text/csv;charset=utf-8'); toast('Report downloaded'); return;
+    case 'backup': download(`Broast-Al-Masi-Backup-${today()}.json`, JSON.stringify(S, null, 1), 'application/json'); toast('Backup downloaded (contains users & passwords — keep it private)'); return;
+    case 'restore': $('#file').click(); return;
+    case 'wipe': if (!confirm('Erase ALL sales, expenses and salary data? This cannot be undone.') || !confirm('Really erase everything? Download a backup first if unsure.')) return;
+      S.entries = []; S.emps = []; S.pays = []; S.cats = [...DEF_CATS]; save(); toast('Data erased'); break;
+    default: return;
+  }
+  ui.noFocus = a !== 'pick' && a !== 'byname';
+  render();
+});
+
+document.addEventListener('change', ev => {
+  const t = ev.target, k = t.dataset.change;
+  if (t.id === 'file') {
+    const f = t.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = () => { try { const d = normalize(JSON.parse(r.result)); if (!d) throw 0; if (!confirm('Replace ALL current data (including users) with this backup?')) return; S = d; save(); ui.uid = (S.users.find(u => u.id === ui.uid) || {}).id || null; toast('Backup restored'); render(); } catch (e) { toast('Not a valid backup file', 1); } };
+    r.readAsText(f); t.value = ''; return;
+  }
+  if (!k) return;
+  if (k === 'catsel') { $('#customWrap').style.display = t.value === OTHER ? 'block' : 'none'; return; }
+  if (k === 'vdate' && t.value) ui.vDate = t.value;
+  else if (k === 'vmonth' && t.value) ui.vMonth = t.value;
+  else if (k === 'vfilter') ui.vFilter = t.value;
+  else if (k === 'vuser') ui.vUser = t.value;
+  else return;
+  ui.noFocus = true; render();
+});
+
+document.addEventListener('submit', ev => {
+  ev.preventDefault();
+  const form = ev.target, f = new FormData(form), kind = form.dataset.form, U = me(), admin = U && U.role === 'admin';
+  if (kind === 'login') {
+    if (Date.now() < ui.lock) { ui.err = `Too many attempts. Wait ${Math.ceil((ui.lock - Date.now()) / 1000)}s.`; return render(); }
+    const u = ui.lg === 'pw' ? S.users.find(x => x.id === ui.lgUid) : S.users.find(x => x.username.toLowerCase() === f.get('username').trim().toLowerCase());
+    if (u && hash(f.get('pw')) === u.pw) { signIn(u); ui.noFocus = true; return render(); }
+    ui.err = 'Incorrect username or password'; if (++ui.fails >= 5) { ui.lock = Date.now() + 30000; ui.fails = 0; ui.err = 'Too many attempts. Try again in 30 seconds.'; }
+    ui.noFocus = false; return render();
+  }
+  if (!U) return;
+  const dateOf = () => { const d = f.get('date'); return admin && d ? d : today(); };
+  if (kind === 'sales') saveSales(f, dateOf());
+  else if (kind === 'exp') saveExp(f, dateOf());
+  else if (kind === 'cat' && U.role !== 'staff') { const n = f.get('name').trim(); if (!n) return; if (S.cats.some(c => c.toLowerCase() === n.toLowerCase())) return toast('Category already exists', 1); S.cats.push(n); save(); toast('Category added ✓'); render(); }
+  else if (!admin) return;
+  else if (kind === 'emp') {
+    const salary = num(f.get('salary')); if (!(salary >= 0)) return toast('Enter a valid salary', 1);
+    const rec = { name: f.get('name').trim(), role: f.get('role').trim(), salary };
+    if (form.dataset.id) Object.assign(S.emps.find(x => x.id === form.dataset.id), rec); else S.emps.push({ id: uid(), ...rec });
+    save(); closeModal(); toast('Employee saved ✓'); render();
+  } else if (kind === 'pay') {
+    const e = S.emps.find(x => x.id === form.dataset.id), amt = num(f.get('amt')); if (!(amt > 0)) return toast('Enter a valid amount', 1);
+    S.pays.push({ id: uid(), emp: e.id, name: e.name, kind: f.get('kind'), amt, date: f.get('date'), note: f.get('note').trim(), ts: Date.now(), uid: U.id, by: U.name });
+    save(); closeModal(); toast('Payment recorded ✓'); render();
+  } else if (kind === 'user') {
+    const id = form.dataset.id, name = f.get('name').trim(), username = f.get('username').trim(), pw = f.get('pw');
+    if (!name || !username) return toast('Name and username are required', 1);
+    if (S.users.some(x => x.id !== id && x.username.toLowerCase() === username.toLowerCase())) return toast('That username is already taken', 1);
+    if ((!id || pw) && pw.length < 4) return toast('Password / PIN must be at least 4 characters', 1);
+    if (id) { const u = S.users.find(x => x.id === id); u.name = name; u.username = username; if (u.role !== 'admin') u.role = f.get('role'); if (pw) u.pw = hash(pw); S.entries.forEach(e => { if (e.uid === id) e.by = name; }); S.pays.forEach(p => { if (p.uid === id) p.by = name; }); }
+    else S.users.push({ id: uid(), name, username, role: f.get('role'), pw: hash(pw) });
+    save(); closeModal(); toast(id ? 'User updated ✓' : 'User added ✓'); render();
+  }
+});
+
+/* Roll over to the new day if the app stays open overnight */
+let lastDay = today();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastDay) { lastDay = today(); ui.vDate = today(); render(); } });
+render();
+</script>
+</body>
+</html>
