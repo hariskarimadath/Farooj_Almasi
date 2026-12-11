@@ -103,6 +103,8 @@ input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 4px rgba(14,134,
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-weight:600;z-index:80;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
 #toast.show{opacity:1}#toast.err{background:var(--red)}
 svg text{font-family:inherit}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--gl);border-top-color:var(--g);margin:0 auto 10px;animation:sp 0.9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.live{color:#cbd5e1;font-size:10px}.live.on{color:#16A034}
 @media(max-width:380px){.grid3{grid-template-columns:1fr}.hero .big{font-size:28px}}
 </style>
 </head>
@@ -110,10 +112,33 @@ svg text{font-family:inherit}
 <div id="app"></div>
 <div id="modal"></div>
 <div id="toast"></div>
-<script>
+<script type="module">
 "use strict";
-/* ---------- Data ---------- */
-const KEY = 'broast_almasi_v2', OLD_KEY = 'broast_almasi_v1', SESS = 'bam_session';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, initializeAuth, inMemoryPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDoc, getDocs, writeBatch } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+/* ---------- Firebase ---------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyDjzm8cquX6buKVHBTTT5A_JXuPa5-YMHY",
+  authDomain: "farooj-almasi-fa8a4.firebaseapp.com",
+  projectId: "farooj-almasi-fa8a4",
+  storageBucket: "farooj-almasi-fa8a4.firebasestorage.app",
+  messagingSenderId: "735192364833",
+  appId: "1:735192364833:web:8d516bd8d957be74b6b060"
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+let db;
+try { db = initializeFirestore(fbApp, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } // keeps working offline
+catch (e) { db = getFirestore(fbApp); }
+const col = n => collection(db, n), dref = (n, id) => doc(db, n, id);
+// Firebase needs 6+ character passwords; the user's PIN is padded so short PINs still work.
+const pwOf = pin => 'BAM#' + pin + '#masi';
+const emailOf = (pid, ver) => `${pid}-${ver}@bam-almasi.app`;
+
+/* ---------- Constants ---------- */
+const LEGACY_KEYS = ['broast_almasi_v2', 'broast_almasi_v1'], IMPORTED = 'bam_imported_v1';
 const LOGO = 'public/assets/logo.png';
 const DEF_CATS = ['Chicken & Meat', 'Cooking Oil & Spices', 'Packaging', 'Electricity/Utilities', 'Maintenance'];
 const CHANNELS = ['Cash', 'Mada / Card', 'Delivery Apps'];
@@ -121,23 +146,8 @@ const OTHER = '__other';
 const ROLE = { admin: 'Admin', partner: 'Partner / Manager View', staff: 'Staff Entry Only' };
 const PAL = ['#0E8625', '#EAB704', '#BE0419', '#0A5F1A', '#F6CF3A', '#64748B', '#16A034', '#94A3B8'];
 
-function hash(s) { let h = 5381; const t = 'bam|' + s; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return 'h' + h; }
-const mkAdmin = pw => ({ id: 'admin', name: 'Admin', username: 'Admin', role: 'admin', pw });
-function normalize(d) {
-  if (!d || !Array.isArray(d.entries)) return null;
-  if (!Array.isArray(d.users) || !d.users.some(u => u.role === 'admin')) { // v1 data (single PIN) -> v2
-    d = { ...d, users: [mkAdmin(d.pin || hash('1234')), ...(d.users || [])] };
-    d.entries = d.entries.map(e => e.uid ? e : { ...e, uid: 'admin', by: 'Admin' });
-    d.pays = (d.pays || []).map(p => p.by ? p : { ...p, uid: 'admin', by: 'Admin' });
-  }
-  return Object.assign({ cats: [...DEF_CATS], emps: [], pays: [] }, d);
-}
-function load() {
-  for (const k of [KEY, OLD_KEY]) { try { const d = normalize(JSON.parse(localStorage.getItem(k))); if (d) return d; } catch (e) {} }
-  return { users: [mkAdmin(hash('1234'))], cats: [...DEF_CATS], entries: [], emps: [], pays: [] };
-}
-let S = load();
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { toast('Could not save — browser storage is full or blocked', 1); return false; } }
+/* ---------- State ---------- */
+let S = { users: [], cats: [...DEF_CATS], entries: [], emps: [], pays: [], ptot: [] };
 
 /* ---------- Helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -145,7 +155,7 @@ const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => ymd(new Date());
 const thisMonth = () => today().slice(0, 7);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => 'SAR ' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = v => { const n = Math.round(parseFloat(v) * 100) / 100; return isFinite(n) ? n : NaN; };
@@ -155,10 +165,24 @@ const mLabel = s => { const [y, m] = s.split('-').map(Number); return new Date(y
 const tm = ts => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const shiftMonth = (s, k) => { const [y, m] = s.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
 const daysIn = s => { const [y, m] = s.split('-').map(Number); return new Date(y, m, 0).getDate(); };
-let toastT; function toast(msg, isErr) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (isErr ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2400); }
+let toastT; function toast(msg, isErr) { const t = $('#toast'); t.textContent = msg; t.className = 'show' + (isErr ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', 2800); }
+function errMsg(e) {
+  const c = e && e.code || '';
+  if (c.includes('permission-denied')) return 'Not allowed for your account';
+  if (c.includes('unavailable') || c.includes('network')) return 'No internet connection';
+  if (c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials') return 'Incorrect username or password';
+  if (c === 'auth/too-many-requests') return 'Too many attempts. Try again later.';
+  if (c === 'auth/operation-not-allowed') return 'Email/Password sign-in is not enabled in Firebase yet';
+  if (c === 'auth/requires-recent-login') return 'Please sign out and sign in again, then retry';
+  return (e && e.message) || 'Something went wrong';
+}
+const wr = p => p.catch(e => toast(errMsg(e), 1)); // fire-and-forget write (works offline, syncs later)
+const online = () => navigator.onLine !== false;
 
-/* ---------- Session ---------- */
-const ui = { uid: null, tab: 'dash', lg: 'pick', lgUid: null, err: '', fails: 0, lock: 0,
+/* ---------- UI state ---------- */
+const ui = { uid: null, tab: 'dash', lg: 'pick', lgUid: null, err: '', fails: 0, lock: 0, busy: false,
+  authReady: false, dirReady: false, initReady: false, hasInit: true, settingUp: false, profileLoading: false, loaded: false,
+  since: ymd(new Date(Date.now() - 14 * 864e5)).slice(0, 7), // load only ~the last 2 weeks / current month; older months are fetched when you open them
   dMonth: thisMonth(), selDay: null, vMode: 'day', vDate: today(), vMonth: thisMonth(), vFilter: 'all', vUser: 'all',
   entType: 'expense', stMonth: thisMonth() };
 const me = () => S.users.find(u => u.id === ui.uid) || null;
@@ -168,17 +192,74 @@ const TABS = {
   staff: [['sales', 'Sales'], ['exp', 'Expense'], ['mine', 'Today']]
 };
 const homeTab = r => TABS[r][0][0];
-function signIn(u) { ui.uid = u.id; ui.tab = homeTab(u.role); ui.err = ''; ui.fails = 0; try { u.role === 'admin' ? sessionStorage.removeItem(SESS) : sessionStorage.setItem(SESS, u.id); } catch (e) {} }
-function signOut() { ui.uid = null; ui.lg = 'pick'; ui.lgUid = null; ui.err = ''; try { sessionStorage.removeItem(SESS); } catch (e) {} closeModal(); }
-try { const s = S.users.find(u => u.id === sessionStorage.getItem(SESS)); if (s && s.role !== 'admin') signIn(s); } catch (e) {}
+
+/* ---------- Live data (Firestore listeners) ---------- */
+let unsubs = [], baseUnsubs = [];
+const snapList = s => s.docs.map(d => ({ id: d.id, ...d.data() }));
+let dirty = false;
+const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && (a.closest('#app') || a.closest('#modal')); };
+function scheduleRender() { if (typing()) { dirty = true; return; } render(); }
+document.addEventListener('focusout', () => { if (dirty) setTimeout(() => { if (!typing()) { dirty = false; render(); } }, 200); });
+
+function onErr(e) {
+  if (e && e.code === 'permission-denied' && ui.uid) { toast('Your access changed — please sign in again', 1); signOut(auth); }
+  else if (e && e.code !== 'unavailable') console.error(e);
+}
+function startBase() { // public data needed before anyone signs in
+  baseUnsubs.push(onSnapshot(col('directory'), s => { S.users = snapList(s); ui.dirReady = true; ui.fbErr = ''; scheduleRender(); }, e => { ui.dirReady = true; ui.fbErr = (e && e.code) || 'error'; onErr(e); scheduleRender(); }));
+  baseUnsubs.push(onSnapshot(dref('config', 'init'), s => { ui.hasInit = s.exists(); ui.initReady = true; scheduleRender(); }, e => { ui.initReady = true; onErr(e); render(); }));
+}
+function unsubscribe() { unsubs.forEach(f => f()); unsubs = []; }
+function subscribe() {
+  unsubscribe(); const U = me(); if (!U) return;
+  const from = ui.since + '-01', add = (q, fn) => unsubs.push(onSnapshot(q, s => { fn(s); scheduleRender(); }, onErr));
+  add(dref('config', 'cats'), s => { S.cats = s.exists() && Array.isArray(s.data().list) ? s.data().list : [...DEF_CATS]; });
+  if (U.role === 'staff') {
+    add(query(col('entries'), where('uid', '==', U.id), where('date', '==', today())), s => { S.entries = snapList(s); ui.loaded = true; });
+  } else {
+    add(query(col('entries'), where('date', '>=', from)), s => { S.entries = snapList(s); ui.loaded = true; });
+    add(query(col('payTotals'), where('date', '>=', from)), s => { S.ptot = snapList(s); });
+  }
+  if (U.role === 'admin') {
+    add(query(col('pays'), where('date', '>=', from)), s => { S.pays = snapList(s); });
+    add(col('emps'), s => { S.emps = snapList(s); });
+  }
+}
+function needMonth(m) { const U = me(); if (U && U.role !== 'staff' && m && m < ui.since) { ui.since = m; subscribe(); } }
+
+/* ---------- Auth ---------- */
+async function loadProfile(user) {
+  ui.profileLoading = true; render();
+  try {
+    const us = await getDoc(dref('users', user.uid));
+    if (!us.exists()) { await signOut(auth); toast('This account is no longer active', 1); return; }
+    const pid = us.data().pid, ds = await getDoc(dref('directory', pid));
+    if (!ds.exists()) { await signOut(auth); toast('This account is no longer active', 1); return; }
+    const p = { id: pid, ...ds.data() };
+    S.users = [...S.users.filter(u => u.id !== pid), p];
+    ui.uid = pid; ui.tab = homeTab(p.role); ui.loaded = false; ui.err = ''; ui.fails = 0;
+    subscribe();
+  } catch (e) { toast(errMsg(e), 1); try { await signOut(auth); } catch (x) {} }
+  ui.profileLoading = false; render();
+}
+onAuthStateChanged(auth, user => {
+  ui.authReady = true;
+  if (ui.settingUp) return;
+  if (!user) { unsubscribe(); ui.uid = null; ui.lg = 'pick'; ui.lgUid = null; ui.profileLoading = false; S.entries = []; S.pays = []; S.ptot = []; S.emps = []; render(); return; }
+  loadProfile(user);
+});
+function logout() { closeModal(); signOut(auth); }
 
 /* ---------- Ledger ---------- */
+const dirName = id => (S.users.find(u => u.id === id) || {}).name;
+const byName = x => dirName(x.uid) || x.by || '—';
 function allTx() {
-  const red = me() && me().role === 'partner'; // partners see salary totals, not who was paid
+  const U = me(), red = !U || U.role !== 'admin'; // partners see salary totals, not who was paid
+  const pm = new Map(S.pays.map(p => [p.id, p]));
   return [
     ...S.entries.map(e => ({ ...e, src: 'e' })),
-    ...S.pays.map(p => ({ id: p.id, date: p.date, type: 'expense', cat: 'Salaries', amt: p.amt, ts: p.ts, src: 'p', uid: p.uid, by: p.by,
-      desc: red ? '' : `${p.name} — ${p.kind === 'advance' ? 'Advance' : 'Salary'}${p.note ? ' (' + p.note + ')' : ''}` }))
+    ...S.ptot.map(t => { const p = pm.get(t.id); return { id: t.id, date: t.date, type: 'expense', cat: 'Salaries', amt: t.amt, ts: t.ts, src: 'p', uid: t.uid, by: t.by,
+      desc: p && !red ? `${p.name} — ${p.kind === 'advance' ? 'Advance' : 'Salary'}${p.note ? ' (' + p.note + ')' : ''}` : '' }; })
   ];
 }
 const sum = (l, t) => l.filter(x => x.type === t).reduce((a, x) => a + x.amt, 0);
@@ -186,7 +267,6 @@ const stats = l => { const i = sum(l, 'sales'), e = sum(l, 'expense'); return { 
 const inDay = d => allTx().filter(x => x.date === d);
 const inMonth = m => allTx().filter(x => x.date.startsWith(m));
 const cls = n => n < 0 ? 'neg' : 'pos';
-const byName = x => x.by || '—';
 
 /* ---------- Icons ---------- */
 const IC = {
@@ -199,7 +279,6 @@ const IC = {
   exp: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   mine: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   out: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
-  dl: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
   up: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>', down: '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
   wallet: '<path d="M3 7h16a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l2-3h12M16 14h2"/>'
 };
@@ -207,18 +286,28 @@ const ico = k => `<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 
 /* ---------- Render ---------- */
 function render() {
-  let U = me(); if (ui.uid && !U) { signOut(); }
-  U = me();
-  $('#app').innerHTML = U ? shell(U) : loginView();
+  const U = me(), app = $('#app');
+  const inUser = U && !(auth.currentUser == null);
+  app.innerHTML = inUser ? shell(U) : loginView();
   const f = $('#focus'); if (f && !ui.noFocus) f.focus();
+  ui.noFocus = false;
 }
 
-/* ---------- Login ---------- */
+/* ---------- Login / first-time setup ---------- */
 function loginView() {
+  const ready = ui.authReady && ui.dirReady && ui.initReady && !ui.profileLoading && !ui.busy;
   let body;
-  if (ui.lg === 'pick') {
+  if (ui.fbErr && !S.users.length && !ui.profileLoading) body = `<h2>Can't reach the database</h2><p>Make sure Firestore is created and the security rules are published (${esc(ui.fbErr)}).</p><button class="btn y block" data-act="reload">Try again</button>`;
+  else if (!ready) body = `<div class="empty"><div class="spin"></div><p>${ui.busy ? 'Please wait…' : 'Connecting…'}</p></div>`;
+  else if (!ui.hasInit) {
+    body = `<h2>First-time setup</h2><p>Create the Admin account for the shop. Do this on your own phone.</p>
+      <form data-form="setup" autocomplete="off"><label>Your name</label><input name="name" id="focus" required maxlength="30" value="Admin">
+      <label>Username</label><input name="username" required maxlength="30" autocapitalize="none" value="Admin">
+      <label>Password / PIN (min 4 characters)</label><input name="pw" type="text" required minlength="4" maxlength="40" autocomplete="off">
+      <div class="err">${esc(ui.err)}</div><button class="btn y block" type="submit" style="margin-top:8px">Create Admin Account</button></form>`;
+  } else if (ui.lg === 'pick') {
     body = `<h2>Who's signing in?</h2><p>Choose your profile to continue.</p><div class="profiles">${S.users.map(u => `<div class="pf" data-act="pick" data-id="${u.id}"><div class="av avl ${u.role}">${esc(ini(u.name))}</div><b>${esc(u.name)}</b><small>${ROLE[u.role].split(' /')[0]}</small></div>`).join('')}</div>
-      <button class="linkbtn" data-act="byname">Sign in with username instead</button>`;
+      <button class="linkbtn" data-act="byname">Sign in with username instead</button><div class="err" style="text-align:center">${esc(ui.err)}</div>`;
   } else {
     const u = ui.lg === 'pw' ? S.users.find(x => x.id === ui.lgUid) : null;
     body = `<button class="linkbtn" style="text-align:left;padding:0 0 12px" data-act="lgback">← Back</button>
@@ -234,10 +323,11 @@ function loginView() {
 function shell(U) {
   if (!TABS[U.role].some(t => t[0] === ui.tab)) ui.tab = homeTab(U.role);
   const body = { dash: dashTab, ledger: ledgerTab, add: addTab, staff: salaryTab, set: setTab, sales: staffSales, exp: staffExp, mine: staffMine }[ui.tab];
-  return `<header class="top"><img class="hl" src="${LOGO}" alt="Broast Al Masi"><div class="ht"><b>Broast Al Masi</b><small>${esc(ROLE[U.role].split(' /')[0])}</small></div>
+  const on = online();
+  return `<header class="top"><img class="hl" src="${LOGO}" alt="Broast Al Masi"><div class="ht"><b>Broast Al Masi</b><small>${esc(ROLE[U.role].split(' /')[0])} · <span class="live ${on ? 'on' : ''}">●</span> ${on ? 'Live' : 'Offline — will sync'}</small></div>
     <div class="uchip"><span class="av ${U.role}" style="width:26px;height:26px;font-size:12px">${esc(ini(U.name))}</span><span class="n">${esc(U.name)}</span></div>
     <button class="iconbtn" data-act="logout" aria-label="Sign out">${ico('out')}</button></header>
-  <main class="wrap">${body(U)}</main>
+  <main class="wrap">${ui.loaded ? body(U) : '<div class="empty"><div class="spin"></div><p>Loading latest data…</p></div>'}</main>
   <nav class="nav">${TABS[U.role].map(([k, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${ico(k)}${l}</button>`).join('')}</nav>`;
 }
 
@@ -259,18 +349,22 @@ function expForm(withDate) {
     <label>Amount (SAR)</label><input class="amt" type="number" name="amt" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
     <div style="height:14px"></div><button class="btn y block" type="submit">Save Expense</button></form>`;
 }
-function addEntry(type, cat, desc, amt, date) { const U = me(); S.entries.push({ id: uid(), date, type, cat, desc, amt, ts: Date.now(), uid: U.id, by: U.name }); }
+function addEntry(type, cat, desc, amt, date) {
+  const U = me(), id = uid();
+  wr(setDoc(dref('entries', id), { date, type, cat, desc, amt, ts: Date.now(), uid: U.id, by: U.name }));
+}
+const savedMsg = what => toast(online() ? `${what} saved ✓` : `${what} saved on this phone — will sync when online`);
 function saveSales(f, date) {
   const note = f.get('note').trim(); let n = 0;
   CHANNELS.forEach((c, i) => { const v = num(f.get('c' + i)); if (v > 0) { addEntry('sales', c, note, v, date); n++; } });
   if (!n) return toast('Enter at least one amount', 1);
-  if (save()) { toast('Sales saved ✓'); render(); }
+  savedMsg('Sales'); render();
 }
 function saveExp(f, date) {
   let cat = f.get('cat'); if (cat === OTHER) { cat = f.get('custom').trim(); if (!cat) return toast('Type the custom expense name', 1); }
   const amt = num(f.get('amt')); if (!(amt > 0)) return toast('Enter a valid amount', 1);
   addEntry('expense', cat, f.get('desc').trim(), amt, date);
-  if (save()) { toast('Expense saved ✓'); render(); }
+  savedMsg('Expense'); render();
 }
 const row = (x, opts = {}) => `<div class="item"><div class="dot ${x.type === 'sales' ? '' : 'e'}">${ico(x.type === 'sales' ? 'up' : 'down')}</div>
   <div class="m"><b>${esc(x.cat)}${x.src === 'p' ? ' <span class="pill y">salary</span>' : ''}</b><small>${opts.date ? dLabel(x.date) + ' · ' : ''}${tm(x.ts)}${x.desc ? ' · ' + esc(x.desc) : ''}${opts.noBy ? '' : `<span class="by">Added by ${esc(byName(x))}</span>`}</small></div>
@@ -362,7 +456,7 @@ function ledgerData() {
 function ledgerTab(U) {
   const { day, per, all, l } = ledgerData(), st = stats(all), admin = U.role === 'admin';
   const cats = new Set([...S.cats, 'Salaries']); S.entries.forEach(e => e.type === 'expense' && cats.add(e.cat));
-  const names = {}; S.entries.forEach(e => names[e.uid] = e.by); S.pays.forEach(p => names[p.uid] = p.by); S.users.forEach(u => names[u.id] = u.name);
+  const names = {}; S.entries.forEach(e => names[e.uid] = byName(e)); S.ptot.forEach(p => names[p.uid] = byName(p)); S.users.forEach(u => names[u.id] = u.name);
   const del = x => admin ? `<button class="x" data-act="deltx" data-src="${x.src}" data-id="${x.id}" aria-label="Delete">✕</button>` : '';
   let list;
   if (!l.length) list = '<div class="empty">No items found</div>';
@@ -420,20 +514,23 @@ function payModal(e) {
 }
 function histModal(e) {
   const l = S.pays.filter(p => p.emp === e.id && p.date.startsWith(ui.stMonth)).sort((a, b) => b.date.localeCompare(a.date) || b.ts - a.ts);
-  modal(`<h3>${esc(e.name)} · ${mLabel(ui.stMonth)}</h3>` + (l.length ? l.map(p => `<div class="item"><div class="m"><b>${p.kind === 'advance' ? 'Advance' : 'Salary'}</b><small>${dLabel(p.date)}${p.note ? ' · ' + esc(p.note) : ''}<span class="by">Added by ${esc(p.by || '—')}</span></small></div><div class="a">${fmt(p.amt)}</div><button class="x" data-act="delpay" data-id="${p.id}" data-emp="${e.id}">✕</button></div>`).join('') : '<div class="empty">No payments this month</div>') + '<button class="btn o block" style="margin-top:14px" data-act="closemodal">Close</button>');
+  modal(`<h3>${esc(e.name)} · ${mLabel(ui.stMonth)}</h3>` + (l.length ? l.map(p => `<div class="item"><div class="m"><b>${p.kind === 'advance' ? 'Advance' : 'Salary'}</b><small>${dLabel(p.date)}${p.note ? ' · ' + esc(p.note) : ''}<span class="by">Added by ${esc(byName(p))}</span></small></div><div class="a">${fmt(p.amt)}</div><button class="x" data-act="delpay" data-id="${p.id}">✕</button></div>`).join('') : '<div class="empty">No payments this month</div>') + '<button class="btn o block" style="margin-top:14px" data-act="closemodal">Close</button>');
 }
 
 /* ---------- Settings (admin) ---------- */
+function legacyData() {
+  try { if (localStorage.getItem(IMPORTED)) return null; for (const k of LEGACY_KEYS) { const d = JSON.parse(localStorage.getItem(k)); if (d && Array.isArray(d.entries) && (d.entries.length || (d.emps || []).length)) return d; } } catch (e) {}
+  return null;
+}
 function setTab(U) {
-  const n = S.entries.length + S.pays.length;
+  const lg = legacyData();
   return `<div class="card"><div class="ch"><h3>Manage Users &amp; Passwords</h3><button class="btn y sm" data-act="adduser">+ Add User</button></div>
     ${S.users.map(u => `<div class="item"><span class="av ${u.role}">${esc(ini(u.name))}</span><div class="m"><b>${esc(u.name)}${u.id === U.id ? ' <span class="pill">you</span>' : ''}</b><small>@${esc(u.username)} · ${ROLE[u.role]}</small></div>
       <button class="btn o sm" data-act="edituser" data-id="${u.id}">Edit</button>${u.role === 'admin' ? '' : `<button class="x" data-act="deluser" data-id="${u.id}" aria-label="Delete user">✕</button>`}</div>`).join('')}
-    <p class="hint">Edit your own row to change the Admin username or password. Staff Entry users can only add today's entries; Partner users can also view summaries and the ledger.</p></div>
+    <p class="hint">Edit your own row to change the Admin username or password. A changed password takes effect on that user's next sign-in. Deleting a user blocks them immediately.</p></div>
+  ${lg ? `<div class="card"><h3>Move old data to the cloud</h3><p class="hint" style="margin-top:0">This phone still holds ${lg.entries.length} entries from before cloud sync. Upload them once so every phone can see them.</p><button class="btn y block" data-act="importlegacy">⬆ Upload old data from this phone</button></div>` : ''}
   <div class="card"><h3>Export Full Report</h3><p class="hint" style="margin-top:0">One CSV with every transaction (including who added it), daily &amp; monthly summaries and staff salary status. Opens directly in Excel.</p><button class="btn y block" data-act="csv">⬇ Export Full Report (CSV / Excel)</button></div>
-  <div class="card"><h3>Backup &amp; Restore</h3><p class="hint" style="margin-top:0">All data lives in this browser (${n} records, ${S.users.length} users). Download a backup regularly.</p>
-    <div class="row"><button class="btn o" data-act="backup">Download Backup</button><button class="btn o" data-act="restore">Restore Backup</button></div><input type="file" id="file" accept=".json,application/json" style="display:none"></div>
-  <div class="card"><h3>Danger zone</h3><button class="btn d block" data-act="wipe">Erase all sales, expenses &amp; salary data</button><p class="hint">Users and passwords are kept.</p></div>`;
+  <div class="card"><h3>Backup</h3><p class="hint" style="margin-top:0">Data is stored in the cloud and syncs to every phone live. Download a JSON copy now and then for safekeeping.</p><button class="btn o block" data-act="backup">Download Backup</button></div>`;
 }
 function userModal(u) {
   const isAdmin = u && u.role === 'admin';
@@ -445,10 +542,55 @@ function userModal(u) {
     <div class="row" style="margin-top:18px"><button class="btn o" type="button" data-act="closemodal">Cancel</button><button class="btn y" type="submit">Save</button></div></form>`);
 }
 
+/* ---------- Users (admin) ---------- */
+let secAuth;
+async function createAccount(pid, ver, pin) { // second Firebase "app" so the Admin stays signed in
+  if (!secAuth) { const sec = initializeApp(firebaseConfig, 'secondary'); secAuth = initializeAuth(sec, { persistence: inMemoryPersistence }); }
+  const cred = await createUserWithEmailAndPassword(secAuth, emailOf(pid, ver), pwOf(pin));
+  await signOut(secAuth);
+  return cred.user.uid;
+}
+async function saveUser(form, f) {
+  const id = form.dataset.id, name = f.get('name').trim(), username = f.get('username').trim(), pw = f.get('pw');
+  if (!name || !username) return toast('Name and username are required', 1);
+  if (S.users.some(x => x.id !== id && x.usernameLower === username.toLowerCase())) return toast('That username is already taken', 1);
+  if ((!id || pw) && pw.length < 4) return toast('Password / PIN must be at least 4 characters', 1);
+  const U = me(), b = writeBatch(db);
+  if (!id) {
+    const pid = uid(), role = f.get('role'), authUid = await createAccount(pid, 1, pw);
+    b.set(dref('users', authUid), { pid, role });
+    b.set(dref('directory', pid), { name, username, usernameLower: username.toLowerCase(), role, authUid, ver: 1 });
+  } else {
+    const u = S.users.find(x => x.id === id), role = u.role === 'admin' ? 'admin' : f.get('role');
+    const dd = { name, username, usernameLower: username.toLowerCase(), role };
+    if (pw && id === U.id) await updatePassword(auth.currentUser, pwOf(pw));
+    else if (pw) { // new login account (new version) — the old one loses access
+      const ver = (u.ver || 1) + 1, authUid = await createAccount(id, ver, pw);
+      b.set(dref('users', authUid), { pid: id, role }); b.delete(dref('users', u.authUid)); dd.authUid = authUid; dd.ver = ver;
+    }
+    if (role !== u.role && !pw) b.set(dref('users', u.authUid), { pid: id, role });
+    b.set(dref('directory', id), dd, { merge: true });
+  }
+  await b.commit();
+}
+async function importLegacy() {
+  const d = legacyData(); if (!d) return; const U = me(); ui.busy = true; render();
+  try {
+    const ops = [];
+    d.entries.forEach(e => ops.push(b => b.set(dref('entries', e.id || uid()), { date: e.date, type: e.type, cat: e.cat, desc: e.desc || '', amt: e.amt, ts: e.ts || Date.now(), uid: U.id, by: e.by || 'Admin' })));
+    (d.emps || []).forEach(e => ops.push(b => b.set(dref('emps', e.id), { name: e.name, role: e.role || '', salary: e.salary })));
+    (d.pays || []).forEach(p => { const base = { date: p.date, amt: p.amt, ts: p.ts || Date.now(), uid: U.id, by: p.by || 'Admin' };
+      ops.push(b => { b.set(dref('pays', p.id), { ...base, emp: p.emp, name: p.name, kind: p.kind, note: p.note || '' }); b.set(dref('payTotals', p.id), base); }); });
+    if (Array.isArray(d.cats)) ops.push(b => b.set(dref('config', 'cats'), { list: [...new Set([...S.cats, ...d.cats])] }));
+    for (let i = 0; i < ops.length; i += 200) { const b = writeBatch(db); ops.slice(i, i + 200).forEach(o => o(b)); await b.commit(); }
+    localStorage.setItem(IMPORTED, '1'); toast('Old data uploaded ✓');
+  } catch (e) { toast(errMsg(e), 1); }
+  ui.busy = false; render();
+}
+
 /* ---------- Export ---------- */
 function csvCell(v) { if (typeof v === 'number') return v.toFixed(2); let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 const csvRow = a => a.map(csvCell).join(',');
-const stamp = x => `${x.date} ${tm(x.ts)}`;
 function buildCsv() {
   const tx = allTx().sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts), R = [];
   R.push(csvRow(['BROAST AL MASI — FULL REPORT']), csvRow(['Generated', new Date().toLocaleString('en-GB')]), csvRow(['Currency', 'SAR']), '');
@@ -466,7 +608,7 @@ function buildCsv() {
   R.push('', csvRow(['STAFF SALARIES — ' + m]), csvRow(['Name', 'Role', 'Monthly Salary', 'Paid This Month', 'Remaining']));
   S.emps.forEach(e => { const p = paidIn(e.id, m); R.push(csvRow([e.name, e.role, e.salary, p, e.salary - p])); });
   R.push('', csvRow(['SALARY PAYMENTS']), csvRow(['Date', 'Employee', 'Type', 'Amount', 'Note', 'Added By']));
-  [...S.pays].sort((a, b) => a.date.localeCompare(b.date)).forEach(p => R.push(csvRow([p.date, p.name, p.kind, p.amt, p.note, p.by || '—'])));
+  [...S.pays].sort((a, b) => a.date.localeCompare(b.date)).forEach(p => R.push(csvRow([p.date, p.name, p.kind, p.amt, p.note, byName(p)])));
   return '﻿' + R.join('\r\n');
 }
 function ledgerCsv() {
@@ -479,6 +621,11 @@ function download(name, text, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
+async function fetchAll() {
+  const g = async n => snapList(await getDocs(col(n)));
+  const [entries, pays, ptot, emps] = await Promise.all([g('entries'), g('pays'), g('payTotals'), g('emps')]);
+  return { entries, pays, ptot, emps };
+}
 
 /* ---------- Modal ---------- */
 function modal(html) { const m = $('#modal'); m.innerHTML = `<div class="sheet"><div class="grab"></div>${html}</div>`; m.classList.add('open'); }
@@ -489,100 +636,109 @@ document.addEventListener('click', ev => {
   if (ev.target.id === 'modal') return closeModal();
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, v = el.dataset.v, id = el.dataset.id, U = me(), admin = U && U.role === 'admin';
-  const adminOnly = ['deltx', 'delcat', 'addemp', 'editemp', 'pay', 'hist', 'delemp', 'delpay', 'csv', 'backup', 'restore', 'wipe', 'adduser', 'edituser', 'deluser', 'smonth'];
+  const adminOnly = ['deltx', 'delcat', 'addemp', 'editemp', 'pay', 'hist', 'delemp', 'delpay', 'csv', 'backup', 'adduser', 'edituser', 'deluser', 'importlegacy'];
   if (adminOnly.includes(a) && !admin) return;
   switch (a) {
     case 'pick': ui.lg = 'pw'; ui.lgUid = id; ui.err = ''; break;
     case 'byname': ui.lg = 'name'; ui.err = ''; break;
     case 'lgback': ui.lg = 'pick'; ui.err = ''; break;
-    case 'logout': signOut(); break;
-    case 'tab': ui.tab = v; break;
-    case 'dmonth': ui.dMonth = shiftMonth(ui.dMonth, +v); ui.selDay = null; break;
+    case 'reload': location.reload(); return;
+    case 'logout': logout(); return;
+    case 'tab': ui.tab = v; ui.noFocus = true; break;
+    case 'dmonth': ui.dMonth = shiftMonth(ui.dMonth, +v); ui.selDay = null; needMonth(ui.dMonth); break;
     case 'selday': ui.selDay = ui.selDay === +v ? null : +v; break;
-    case 'vmode': ui.vMode = v; break;
+    case 'vmode': ui.vMode = v; needMonth(ui.vMode === 'day' ? ui.vDate.slice(0, 7) : ui.vMonth); break;
     case 'enttype': ui.entType = v; break;
-    case 'smonth': ui.stMonth = shiftMonth(ui.stMonth, +v); break;
-    case 'delentry': { const e = S.entries.find(x => x.id === id); if (!U || !e || e.date !== today() || e.uid !== U.id || !confirm('Delete this entry?')) return; S.entries = S.entries.filter(x => x.id !== id); save(); toast('Deleted'); break; }
-    case 'deltx': if (!confirm('Delete this item permanently?')) return; if (el.dataset.src === 'p') S.pays = S.pays.filter(x => x.id !== id); else S.entries = S.entries.filter(x => x.id !== id); save(); toast('Deleted'); break;
-    case 'delcat': { const c = S.cats[+el.dataset.i]; if (!confirm(`Remove category "${c}"? Past expenses keep their label.`)) return; S.cats.splice(+el.dataset.i, 1); save(); break; }
+    case 'smonth': ui.stMonth = shiftMonth(ui.stMonth, +v); needMonth(ui.stMonth); break;
+    case 'delentry': { const e = S.entries.find(x => x.id === id); if (!U || !e || e.date !== today() || e.uid !== U.id || !confirm('Delete this entry?')) return; wr(deleteDoc(dref('entries', id))); toast('Deleted'); break; }
+    case 'deltx': { if (!confirm('Delete this item permanently?')) return;
+      if (el.dataset.src === 'p') { const b = writeBatch(db); b.delete(dref('pays', id)); b.delete(dref('payTotals', id)); wr(b.commit()); } else wr(deleteDoc(dref('entries', id))); toast('Deleted'); break; }
+    case 'delcat': { const c = S.cats[+el.dataset.i]; if (!confirm(`Remove category "${c}"? Past expenses keep their label.`)) return; wr(setDoc(dref('config', 'cats'), { list: S.cats.filter((_, i) => i !== +el.dataset.i) })); break; }
     case 'exportledger': if (!U || U.role === 'staff') return; download(`Broast-Al-Masi-Ledger-${ledgerData().per}.csv`, ledgerCsv(), 'text/csv;charset=utf-8'); toast('Ledger exported'); return;
     case 'addemp': return empModal(null);
     case 'editemp': return empModal(S.emps.find(e => e.id === id));
     case 'pay': return payModal(S.emps.find(e => e.id === id));
     case 'hist': return histModal(S.emps.find(e => e.id === id));
     case 'closemodal': closeModal(); break;
-    case 'delemp': { const e = S.emps.find(x => x.id === id); if (!confirm(`Remove ${e.name}? Their past payments stay in the expense records.`)) return; S.emps = S.emps.filter(x => x.id !== id); save(); closeModal(); break; }
-    case 'delpay': { if (!confirm('Delete this payment?')) return; S.pays = S.pays.filter(x => x.id !== id); save(); histModal(S.emps.find(e => e.id === el.dataset.emp)); render(); return; }
+    case 'delemp': { const e = S.emps.find(x => x.id === id); if (!confirm(`Remove ${e.name}? Their past payments stay in the expense records.`)) return; wr(deleteDoc(dref('emps', id))); closeModal(); break; }
+    case 'delpay': { if (!confirm('Delete this payment?')) return; const b = writeBatch(db); b.delete(dref('pays', id)); b.delete(dref('payTotals', id)); wr(b.commit()); closeModal(); toast('Deleted'); break; }
     case 'adduser': return userModal(null);
     case 'edituser': return userModal(S.users.find(u => u.id === id));
-    case 'deluser': { const u = S.users.find(x => x.id === id); if (!u || u.role === 'admin' || !confirm(`Remove ${u.name}? They can no longer sign in. Their past entries stay in the ledger.`)) return; S.users = S.users.filter(x => x.id !== id); save(); toast(`${u.name} removed`); break; }
-    case 'csv': download(`Broast-Al-Masi-Report-${today()}.csv`, buildCsv(), 'text/csv;charset=utf-8'); toast('Report downloaded'); return;
-    case 'backup': download(`Broast-Al-Masi-Backup-${today()}.json`, JSON.stringify(S, null, 1), 'application/json'); toast('Backup downloaded (contains users & passwords — keep it private)'); return;
-    case 'restore': $('#file').click(); return;
-    case 'wipe': if (!confirm('Erase ALL sales, expenses and salary data? This cannot be undone.') || !confirm('Really erase everything? Download a backup first if unsure.')) return;
-      S.entries = []; S.emps = []; S.pays = []; S.cats = [...DEF_CATS]; save(); toast('Data erased'); break;
+    case 'deluser': { const u = S.users.find(x => x.id === id); if (!u || u.role === 'admin' || !confirm(`Remove ${u.name}? They can no longer sign in. Their past entries stay in the ledger.`)) return;
+      const b = writeBatch(db); b.delete(dref('users', u.authUid)); b.delete(dref('directory', u.id)); wr(b.commit()); toast(`${u.name} removed`); break; }
+    case 'importlegacy': importLegacy(); return;
+    case 'csv': (async () => { try { toast('Preparing report…'); const bak = { e: S.entries, p: S.pays, t: S.ptot, m: S.emps }, all = await fetchAll();
+      S.entries = all.entries; S.pays = all.pays; S.ptot = all.ptot; S.emps = all.emps; let csv; try { csv = buildCsv(); } finally { S.entries = bak.e; S.pays = bak.p; S.ptot = bak.t; S.emps = bak.m; }
+      download(`Broast-Al-Masi-Report-${today()}.csv`, csv, 'text/csv;charset=utf-8'); toast('Report downloaded'); } catch (e) { toast(errMsg(e), 1); } })(); return;
+    case 'backup': (async () => { try { const all = await fetchAll(); download(`Broast-Al-Masi-Backup-${today()}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), cats: S.cats, users: S.users.map(({ id, name, username, role }) => ({ id, name, username, role })), ...all }, null, 1), 'application/json'); toast('Backup downloaded'); } catch (e) { toast(errMsg(e), 1); } })(); return;
     default: return;
   }
-  ui.noFocus = a !== 'pick' && a !== 'byname';
   render();
 });
 
 document.addEventListener('change', ev => {
-  const t = ev.target, k = t.dataset.change;
-  if (t.id === 'file') {
-    const f = t.files[0]; if (!f) return; const r = new FileReader();
-    r.onload = () => { try { const d = normalize(JSON.parse(r.result)); if (!d) throw 0; if (!confirm('Replace ALL current data (including users) with this backup?')) return; S = d; save(); ui.uid = (S.users.find(u => u.id === ui.uid) || {}).id || null; toast('Backup restored'); render(); } catch (e) { toast('Not a valid backup file', 1); } };
-    r.readAsText(f); t.value = ''; return;
-  }
-  if (!k) return;
+  const t = ev.target, k = t.dataset.change; if (!k) return;
   if (k === 'catsel') { $('#customWrap').style.display = t.value === OTHER ? 'block' : 'none'; return; }
-  if (k === 'vdate' && t.value) ui.vDate = t.value;
-  else if (k === 'vmonth' && t.value) ui.vMonth = t.value;
+  if (k === 'vdate' && t.value) { ui.vDate = t.value; needMonth(t.value.slice(0, 7)); }
+  else if (k === 'vmonth' && t.value) { ui.vMonth = t.value; needMonth(t.value); }
   else if (k === 'vfilter') ui.vFilter = t.value;
   else if (k === 'vuser') ui.vUser = t.value;
   else return;
   ui.noFocus = true; render();
 });
 
-document.addEventListener('submit', ev => {
+document.addEventListener('submit', async ev => {
   ev.preventDefault();
   const form = ev.target, f = new FormData(form), kind = form.dataset.form, U = me(), admin = U && U.role === 'admin';
+  if (kind === 'setup') {
+    const name = f.get('name').trim(), username = f.get('username').trim(), pw = f.get('pw');
+    if (pw.length < 4) { ui.err = 'Password must be at least 4 characters'; return render(); }
+    ui.settingUp = true; ui.busy = true; render();
+    try {
+      const pid = uid(), cred = await createUserWithEmailAndPassword(auth, emailOf(pid, 1), pwOf(pw)), b = writeBatch(db);
+      b.set(dref('users', cred.user.uid), { pid, role: 'admin' });
+      b.set(dref('directory', pid), { name, username, usernameLower: username.toLowerCase(), role: 'admin', authUid: cred.user.uid, ver: 1 });
+      b.set(dref('config', 'init'), { at: Date.now(), by: pid });
+      await b.commit(); ui.settingUp = false; ui.busy = false; await loadProfile(cred.user);
+    } catch (e) { ui.settingUp = false; ui.busy = false; ui.err = errMsg(e); try { if (auth.currentUser) await signOut(auth); } catch (x) {} render(); }
+    return;
+  }
   if (kind === 'login') {
     if (Date.now() < ui.lock) { ui.err = `Too many attempts. Wait ${Math.ceil((ui.lock - Date.now()) / 1000)}s.`; return render(); }
-    const u = ui.lg === 'pw' ? S.users.find(x => x.id === ui.lgUid) : S.users.find(x => x.username.toLowerCase() === f.get('username').trim().toLowerCase());
-    if (u && hash(f.get('pw')) === u.pw) { signIn(u); ui.noFocus = true; return render(); }
-    ui.err = 'Incorrect username or password'; if (++ui.fails >= 5) { ui.lock = Date.now() + 30000; ui.fails = 0; ui.err = 'Too many attempts. Try again in 30 seconds.'; }
-    ui.noFocus = false; return render();
+    const u = ui.lg === 'pw' ? S.users.find(x => x.id === ui.lgUid) : S.users.find(x => x.usernameLower === f.get('username').trim().toLowerCase());
+    if (!u) { ui.err = 'Incorrect username or password'; return render(); }
+    ui.busy = true; render();
+    try { await signInWithEmailAndPassword(auth, emailOf(u.id, u.ver || 1), pwOf(f.get('pw'))); ui.busy = false; } // onAuthStateChanged takes it from here
+    catch (e) { ui.busy = false; ui.err = errMsg(e); if (++ui.fails >= 5) { ui.lock = Date.now() + 30000; ui.fails = 0; ui.err = 'Too many attempts. Try again in 30 seconds.'; } render(); }
+    return;
   }
   if (!U) return;
   const dateOf = () => { const d = f.get('date'); return admin && d ? d : today(); };
   if (kind === 'sales') saveSales(f, dateOf());
   else if (kind === 'exp') saveExp(f, dateOf());
-  else if (kind === 'cat' && U.role !== 'staff') { const n = f.get('name').trim(); if (!n) return; if (S.cats.some(c => c.toLowerCase() === n.toLowerCase())) return toast('Category already exists', 1); S.cats.push(n); save(); toast('Category added ✓'); render(); }
+  else if (kind === 'cat' && U.role !== 'staff') { const n = f.get('name').trim(); if (!n) return; if (S.cats.some(c => c.toLowerCase() === n.toLowerCase())) return toast('Category already exists', 1); wr(setDoc(dref('config', 'cats'), { list: [...S.cats, n] })); toast('Category added ✓'); form.reset(); }
   else if (!admin) return;
   else if (kind === 'emp') {
     const salary = num(f.get('salary')); if (!(salary >= 0)) return toast('Enter a valid salary', 1);
-    const rec = { name: f.get('name').trim(), role: f.get('role').trim(), salary };
-    if (form.dataset.id) Object.assign(S.emps.find(x => x.id === form.dataset.id), rec); else S.emps.push({ id: uid(), ...rec });
-    save(); closeModal(); toast('Employee saved ✓'); render();
+    wr(setDoc(dref('emps', form.dataset.id || uid()), { name: f.get('name').trim(), role: f.get('role').trim(), salary })); closeModal(); toast('Employee saved ✓');
   } else if (kind === 'pay') {
     const e = S.emps.find(x => x.id === form.dataset.id), amt = num(f.get('amt')); if (!(amt > 0)) return toast('Enter a valid amount', 1);
-    S.pays.push({ id: uid(), emp: e.id, name: e.name, kind: f.get('kind'), amt, date: f.get('date'), note: f.get('note').trim(), ts: Date.now(), uid: U.id, by: U.name });
-    save(); closeModal(); toast('Payment recorded ✓'); render();
+    const pid = uid(), base = { date: f.get('date'), amt, ts: Date.now(), uid: U.id, by: U.name }, b = writeBatch(db);
+    b.set(dref('pays', pid), { ...base, emp: e.id, name: e.name, kind: f.get('kind'), note: f.get('note').trim() }); b.set(dref('payTotals', pid), base);
+    wr(b.commit()); closeModal(); toast('Payment recorded ✓');
   } else if (kind === 'user') {
-    const id = form.dataset.id, name = f.get('name').trim(), username = f.get('username').trim(), pw = f.get('pw');
-    if (!name || !username) return toast('Name and username are required', 1);
-    if (S.users.some(x => x.id !== id && x.username.toLowerCase() === username.toLowerCase())) return toast('That username is already taken', 1);
-    if ((!id || pw) && pw.length < 4) return toast('Password / PIN must be at least 4 characters', 1);
-    if (id) { const u = S.users.find(x => x.id === id); u.name = name; u.username = username; if (u.role !== 'admin') u.role = f.get('role'); if (pw) u.pw = hash(pw); S.entries.forEach(e => { if (e.uid === id) e.by = name; }); S.pays.forEach(p => { if (p.uid === id) p.by = name; }); }
-    else S.users.push({ id: uid(), name, username, role: f.get('role'), pw: hash(pw) });
-    save(); closeModal(); toast(id ? 'User updated ✓' : 'User added ✓'); render();
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Saving…';
+    try { await saveUser(form, f); closeModal(); toast(form.dataset.id ? 'User updated ✓' : 'User added ✓'); }
+    catch (e) { toast(errMsg(e), 1); btn.disabled = false; btn.textContent = 'Save'; }
   }
 });
 
+window.addEventListener('online', () => scheduleRender());
+window.addEventListener('offline', () => scheduleRender());
 /* Roll over to the new day if the app stays open overnight */
 let lastDay = today();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastDay) { lastDay = today(); ui.vDate = today(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && today() !== lastDay) { lastDay = today(); ui.vDate = today(); subscribe(); scheduleRender(); } });
+startBase();
 render();
 </script>
 </body>
