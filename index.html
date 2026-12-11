@@ -182,7 +182,7 @@ const online = () => navigator.onLine !== false;
 /* ---------- UI state ---------- */
 const ui = { uid: null, tab: 'dash', lg: 'pick', lgUid: null, err: '', fails: 0, lock: 0, busy: false,
   authReady: false, dirReady: false, initReady: false, hasInit: true, settingUp: false, profileLoading: false, loaded: false,
-  since: shiftMonth(thisMonth(), -2),
+  since: ymd(new Date(Date.now() - 14 * 864e5)).slice(0, 7), // load only ~the last 2 weeks / current month; older months are fetched when you open them
   dMonth: thisMonth(), selDay: null, vMode: 'day', vDate: today(), vMonth: thisMonth(), vFilter: 'all', vUser: 'all',
   entType: 'expense', stMonth: thisMonth() };
 const me = () => S.users.find(u => u.id === ui.uid) || null;
